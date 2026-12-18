@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // The package entry point comes from `exports` in package.json, the test files and the
+  // global setup from vitest.config.ts, and the shell script from the `test:pack` script.
+  // `src` is the published code, marked with `!` so that `knip --production` looks at
+  // nothing else.
+  "project": ["src/**/*.ts!", "tests/**/*.ts", "*.{js,ts}"],
+  "ignoreDependencies": [
+    // No script runs it. It is installed so that editors format with the version and the
+    // .prettierrc.json of this repository.
+    "prettier"
+  ]
+}
