@@ -8,7 +8,7 @@ import { addSubscriptionFields } from './collections/billingFields.js'
 import { createPricesCollection } from './collections/prices.js'
 import { createSubscriptionsCollection } from './collections/subscriptions.js'
 import { collectionOption } from './config.js'
-import { onPaymentChange } from './events.js'
+import { onPaymentChange, onSubscriptionChange } from './events.js'
 import { runRenewals } from './functions/renewals.js'
 import { recordRuntime } from './runtime.js'
 
@@ -56,7 +56,7 @@ export const subscriptionsPlugin =
             : collection,
       ),
       createPricesCollection(resolved),
-      createSubscriptionsCollection(resolved),
+      createSubscriptionsCollection(resolved, onSubscriptionChange),
     ]
     // A job task that runs the renewals, for hosts that use Payload's job queue. The host
     // schedules it (see docs/renewals.md); the plugin queues nothing by itself.
@@ -81,12 +81,19 @@ export const subscriptionsPlugin =
       ],
     }
 
+    const retrySchedule = options.retrySchedule ?? [1, 3, 5, 7]
+    if (!retrySchedule.every((days, index) => typeof days === 'number' && days > 0 && (index === 0 || days > retrySchedule[index - 1]))) {
+      throw new Error('@xtr-dev/payload-subscriptions: retrySchedule must be days after the first failure, each above 0 and later than the one before')
+    }
     recordRuntime(config, {
+      hooks: options.hooks ?? {},
       invoices: billing.invoices,
       payments: billing.payments,
       prices: resolved.prices.slug,
       subscriptions: resolved.subscriptions.slug,
+      retrySchedule,
       timeZone: options.timeZone ?? 'UTC',
+      whenRetriesRunOut: options.whenRetriesRunOut ?? 'unpaid',
     })
     return config
   }
