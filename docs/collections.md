@@ -26,6 +26,7 @@ that says so.
 |---|---|---|
 | `productCollection` | none | Your collection of products or plans. Adds a `product` relationship to prices |
 | `customerCollection` | none | Your customers collection. Adds a `customer` relationship to subscriptions. Use the same one as billing's `customerRelationSlug` |
+| `retrySchedule`, `whenRetriesRunOut`, `hooks` | | See [Failed payments and retries](./dunning.md) |
 | `timeZone` | `'UTC'` | The time zone in which periods are counted, see [Periods](./subscriptions.md#periods) |
 | `collections.prices` | `'prices'` | A slug, or `{ slug?, access? }` |
 | `collections.subscriptions` | `'subscriptions'` | A slug, or `{ slug?, access? }` |

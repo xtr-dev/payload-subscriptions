@@ -45,13 +45,14 @@ What the payment does next decides the status:
 | Waits, for a direct debit to clear or for the customer to confirm | Stays `active`, with `dunning.invoice` set until the payment settles |
 
 The period moves on in every case. A subscription that is `past_due` is not renewed again until
-it is paid.
+it is paid. Its retries are described in [Failed payments and retries](./dunning.md).
 
 ## The end of a trial
 
 When a trial ends, the subscription has no saved payment method yet. The renewal then creates
 a first payment, which the customer has to pay through its checkout page, and the subscription
-becomes `past_due` until they do. Send the customer the payment's `checkoutUrl`.
+becomes `past_due` until they do. The `onPaymentFailed` hook gets the payment's checkout page
+as `actionUrl`.
 
 ## One renewal per period
 
