@@ -1,4 +1,4 @@
-export { subscriptionsPlugin } from './plugin.js'
+export { RENEWAL_TASK_SLUG, subscriptionsPlugin } from './plugin.js'
 export type { CollectionAccess, CollectionOption, SubscriptionsPluginConfig } from './config.js'
 export type { SubscriptionStatus } from './collections/subscriptions.js'
 export { prorate, ProrationError } from './prorate.js'
@@ -8,3 +8,5 @@ export type { CreateSubscriptionArgs, CreateSubscriptionResult } from './functio
 export { SubscriptionError } from './errors.js'
 export { periodEnd } from './period.js'
 export type { PeriodLength } from './period.js'
+export { runRenewals } from './functions/renewals.js'
+export type { RunRenewalsOptions, RunRenewalsResult } from './functions/renewals.js'

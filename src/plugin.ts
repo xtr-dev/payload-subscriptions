@@ -9,7 +9,11 @@ import { createPricesCollection } from './collections/prices.js'
 import { createSubscriptionsCollection } from './collections/subscriptions.js'
 import { collectionOption } from './config.js'
 import { onPaymentChange } from './events.js'
+import { runRenewals } from './functions/renewals.js'
 import { recordRuntime } from './runtime.js'
+
+/** The slug of the job task that runs {@link runRenewals}. */
+export const RENEWAL_TASK_SLUG = 'subscriptionRenewals'
 
 /** The keys of the providers billing registered, read from the options of the payments' `provider` field. */
 const providerKeys = (config: Config, paymentsSlug: string): string[] => {
@@ -54,6 +58,29 @@ export const subscriptionsPlugin =
       createPricesCollection(resolved),
       createSubscriptionsCollection(resolved),
     ]
+    // A job task that runs the renewals, for hosts that use Payload's job queue. The host
+    // schedules it (see docs/renewals.md); the plugin queues nothing by itself.
+    config.jobs = {
+      ...config.jobs,
+      tasks: [
+        ...(config.jobs?.tasks ?? []),
+        {
+          slug: RENEWAL_TASK_SLUG,
+          handler: async ({ req }) => {
+            const result = await runRenewals(req.payload)
+            return { output: { ended: result.ended.length, failed: result.failed.length, renewed: result.renewed.length } }
+          },
+          label: 'Renew subscriptions',
+          outputSchema: [
+            { name: 'renewed', type: 'number' },
+            { name: 'ended', type: 'number' },
+            { name: 'failed', type: 'number' },
+          ],
+          retries: 0,
+        },
+      ],
+    }
+
     recordRuntime(config, {
       invoices: billing.invoices,
       payments: billing.payments,

@@ -12,6 +12,11 @@ const describePeriod = (start: Date, end: Date, timeZone: string): string => {
   return `${format.format(start)} to ${format.format(new Date(end.getTime() - 1))}`
 }
 
+const testRenewalOutcome = (subscription: Subscription): unknown => {
+  const metadata = subscription.metadata
+  return typeof metadata === 'object' && metadata !== null ? (metadata as Record<string, unknown>).testRenewalOutcome : undefined
+}
+
 export interface ChargeArgs {
   /** Lines in place of the price's one line, for a plan change. */
   items?: Record<string, unknown>[]
@@ -81,6 +86,9 @@ export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<
           args.mode === 'first'
             ? { customerId: subscription.providerIds?.customerId ?? undefined, mode: 'first' }
             : { customerId: subscription.providerIds?.customerId ?? undefined, mandateId: subscription.providerIds?.mandateId ?? undefined, mode: 'renewal' },
+        // The test provider takes the outcome of a renewal from the payment's metadata; a
+        // subscription of the test provider can ask for one in its own metadata.
+        ...(subscription.provider === 'test' && testRenewalOutcome(subscription) ? { metadata: { testRenewalOutcome: testRenewalOutcome(subscription) } } : {}),
         redirectUrl: args.redirectUrl,
         status: 'pending',
       } as never,

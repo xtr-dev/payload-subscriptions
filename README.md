@@ -18,7 +18,8 @@ and recorded as a billing payment and invoice, with billing's invoice numbers an
 calculation for plan changes, and the
 [prices and subscriptions collections](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md).
 Subscriptions can be [started](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
-with the test provider; renewals come next.
+with the test provider, and
+[renewed](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md).
 What it will do, and in which order it is built, is in
 [the design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md).
 
@@ -56,6 +57,7 @@ There is no quick start yet. It comes with the first release.
 
 - [Prices and subscriptions](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md)
 - [Start a subscription](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
+- [Renewals](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md)
 - [Plan changes and proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
 - [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), for
   maintainers and reviewers.
