@@ -28,8 +28,8 @@ const { subscription, checkoutUrl } = await createSubscription(payload, {
 5. When the payment fails or is canceled, the subscription becomes `canceled`. Start a new one
    to try again.
 
-The provider must support saved payment methods. In this version that is billing's test
-provider.
+The provider must support saved payment methods: the test provider, Mollie or Stripe. With
+Stripe there is no `checkoutUrl`; see [Providers](./providers.md).
 
 When the first payment cannot be created at all, for example because billing refuses the
 invoice, `createSubscription` throws and the subscription is `canceled`.

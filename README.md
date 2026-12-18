@@ -18,7 +18,7 @@ and recorded as a billing payment and invoice, with billing's invoice numbers an
 calculation for plan changes, and the
 [prices and subscriptions collections](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md).
 Subscriptions can be [started](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
-with the test provider,
+with the test provider, [Mollie or Stripe](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/providers.md),
 [renewed](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md),
 retried when a payment fails, and
 [changed or canceled](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/managing.md).
@@ -59,6 +59,7 @@ There is no quick start yet. It comes with the first release.
 
 - [Prices and subscriptions](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md)
 - [Start a subscription](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
+- [Providers](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/providers.md)
 - [Renewals](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md)
 - [Failed payments and retries](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/dunning.md)
 - [Plan changes and cancellation](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/managing.md)
