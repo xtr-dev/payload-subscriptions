@@ -1,4 +1,5 @@
-// A Payload app with billing (test provider) and this plugin, on the database of the run.
+// A Payload app with billing (the test provider, or the providers given) and this plugin, on
+// the database of the run.
 import type { CollectionConfig, Payload } from 'payload'
 
 import { billingPlugin, testProvider } from '@xtr-dev/payload-billing'
@@ -11,13 +12,17 @@ import { subscriptionsPlugin } from '../../src/index.js'
 
 const users: CollectionConfig = { slug: 'users', auth: true, fields: [] }
 
-export const startApp = async (name: string, options: SubscriptionsPluginConfig = {}): Promise<Payload> => {
+export const startApp = async (
+  name: string,
+  options: SubscriptionsPluginConfig = {},
+  providers: NonNullable<Parameters<typeof billingPlugin>[0]>['providers'] = [testProvider({ enabled: true })],
+): Promise<Payload> => {
   const config = await buildConfig({
     admin: { user: 'users' },
     collections: [users],
     db: testDatabaseAdapter({ name }),
     graphQL: { disable: true },
-    plugins: [billingPlugin({ providers: [testProvider({ enabled: true })] }), subscriptionsPlugin(options)],
+    plugins: [billingPlugin({ providers }), subscriptionsPlugin(options)],
     secret: 'test-secret',
     typescript: { autoGenerate: false },
   })
