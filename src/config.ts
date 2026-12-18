@@ -6,6 +6,22 @@ export type CollectionAccess = Partial<Pick<NonNullable<CollectionConfig['access
 /** A collection of the plugin: its slug, or an object with its slug and access. */
 export type CollectionOption = string | { access?: CollectionAccess; slug?: string }
 
+import type { SubscriptionStatus } from './collections/subscriptions.js'
+import type { BillingPayment, Subscription } from './types.js'
+
+/**
+ * Functions the plugin calls when a subscription changes. They run after the change is
+ * committed; an error in one is logged and changes nothing.
+ */
+export interface SubscriptionHooks {
+  /** A payment of a subscription failed. `actionUrl` is where the customer can pay, when there is one. */
+  onPaymentFailed?: (args: { actionUrl: null | string; nextAttemptAt: Date | null; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
+  /** A period after the first was paid: a renewal, or a retry or a payment of an open renewal invoice. */
+  onRenewal?: (args: { invoice: { id: number | string }; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
+  /** The subscription's status changed. */
+  onStatusChange?: (args: { previousStatus: SubscriptionStatus; subscription: Subscription }) => Promise<void> | void
+}
+
 /** Options of `subscriptionsPlugin`. */
 export interface SubscriptionsPluginConfig {
   collections?: {
@@ -19,6 +35,14 @@ export interface SubscriptionsPluginConfig {
   customerCollection?: string
   /** Slug of the collection with your products or plans. Adds a `product` relationship to prices. */
   productCollection?: string
+  hooks?: SubscriptionHooks
+  /**
+   * Days after the first failure of a renewal on which it is tried again. `[1, 3, 5, 7]` by
+   * default: four retries, the last a week after the failure.
+   */
+  retrySchedule?: number[]
+  /** What a subscription becomes when the retries run out. `'unpaid'` by default. */
+  whenRetriesRunOut?: 'canceled' | 'unpaid'
   /**
    * The time zone in which periods are counted: a monthly period ends on the same day of the
    * month and the same time on the wall. `UTC` by default.

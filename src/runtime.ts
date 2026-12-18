@@ -1,14 +1,19 @@
 import type { CollectionSlug, Config, Payload } from 'payload'
 
+import type { SubscriptionHooks } from './config.js'
+
 const KEY = '@xtr-dev/payload-subscriptions'
 
 /** What the plugin's functions need to know of the configuration, kept in `config.custom`. */
 export interface Runtime {
+  hooks: SubscriptionHooks
   invoices: CollectionSlug
   payments: CollectionSlug
   prices: CollectionSlug
+  retrySchedule: number[]
   subscriptions: CollectionSlug
   timeZone: string
+  whenRetriesRunOut: 'canceled' | 'unpaid'
 }
 
 export const recordRuntime = (config: Config, runtime: Runtime): void => {

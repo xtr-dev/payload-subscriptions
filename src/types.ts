@@ -31,7 +31,7 @@ export interface Subscription {
   currentPeriodStart?: null | string
   customer?: null | Ref
   customerInfo?: null | Record<string, unknown>
-  dunning?: { attempts?: null | number; invoice?: null | Ref; lastFailure?: null | string; nextAttemptAt?: null | string } | null
+  dunning?: { attempts?: null | number; firstFailedAt?: null | string; invoice?: null | Ref; lastFailure?: null | string; nextAttemptAt?: null | string } | null
   endedAt?: null | string
   id: number | string
   metadata?: unknown

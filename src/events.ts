@@ -2,21 +2,23 @@ import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
 
 import type { BillingPayment, Subscription } from './types.js'
 
+import { afterCommit } from './afterCommit.js'
+import { recordFailure } from './dunning.js'
 import { runtimeOf } from './runtime.js'
 import { idOf } from './types.js'
 import { asPlugin } from './write.js'
 
 const SETTLED_BAD = new Set(['canceled', 'failed'])
 
-const update = (req: PayloadRequest, subscription: Subscription, data: Record<string, unknown>) =>
-  req.payload.update({
+const update = async (req: PayloadRequest, subscription: Subscription, data: Record<string, unknown>) =>
+  (await req.payload.update({
     id: subscription.id,
     collection: runtimeOf(req.payload).subscriptions,
     context: asPlugin(),
     data: data as never,
     overrideAccess: true,
     req,
-  })
+  })) as unknown as Subscription
 
 /** The payment's period, or `null` when it has none. */
 const periodOf = (payment: BillingPayment) => {
@@ -25,6 +27,17 @@ const periodOf = (payment: BillingPayment) => {
 }
 
 const sameInstant = (left: null | string | undefined, right: Date) => Boolean(left) && new Date(left!).getTime() === right.getTime()
+
+/** Tells the host about a status change, after the commit. */
+export const onSubscriptionChange: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  const { onStatusChange } = runtimeOf(req.payload).hooks
+  if (onStatusChange && previousDoc?.status && previousDoc.status !== doc.status) {
+    await afterCommit(req.payload, req, 'onStatusChange', () =>
+      onStatusChange({ previousStatus: previousDoc.status, subscription: doc as Subscription }),
+    )
+  }
+  return doc
+}
 
 /**
  * Moves a subscription when one of its payments changes. Runs in the transaction of the
@@ -49,7 +62,7 @@ export const onPaymentChange: CollectionAfterChangeHook = async ({ doc, previous
     req,
     where: { id: { equals: subscriptionId } },
   })
-  const subscription = found.docs[0] as unknown as Subscription | undefined
+  let subscription = found.docs[0] as unknown as Subscription | undefined
   if (!subscription) {
     return doc
   }
@@ -57,53 +70,60 @@ export const onPaymentChange: CollectionAfterChangeHook = async ({ doc, previous
   // The payment method a first payment saved, which the renewals charge.
   const mandateId = payment.recurring?.mandateId
   if (payment.recurring?.mode === 'first' && mandateId && mandateId !== subscription.providerIds?.mandateId) {
-    await update(req, subscription, { providerIds: { customerId: payment.recurring?.customerId ?? null, mandateId } })
+    subscription = await update(req, subscription, { providerIds: { customerId: payment.recurring?.customerId ?? null, mandateId } })
   }
 
   const period = periodOf(payment)
-  const statusChanged = before?.status !== payment.status
-  if (!statusChanged || !period) {
+  if (before?.status === payment.status || !period || !sameInstant(subscription.currentPeriodStart, period.start)) {
     return doc
   }
 
   if (payment.status === 'succeeded') {
-    await onSucceeded(req, subscription, payment, period)
+    await onSucceeded(req, subscription, payment)
   } else if (SETTLED_BAD.has(payment.status)) {
     await onFailed(req, subscription, payment, period)
   }
   return doc
 }
 
-const onSucceeded = async (req: PayloadRequest, subscription: Subscription, _payment: BillingPayment, period: { end: Date; start: Date }) => {
-  // A payment for the current period: the first payment, a renewal, or a payment of an open
-  // renewal invoice after a failure. The period is paid; retries stop.
-  if (subscription.status !== 'canceled' && sameInstant(subscription.currentPeriodStart, period.start)) {
-    await update(req, subscription, {
-      dunning: { attempts: 0, invoice: null, lastFailure: null, nextAttemptAt: null },
-      status: 'active',
-    })
+const onSucceeded = async (req: PayloadRequest, subscription: Subscription, payment: BillingPayment) => {
+  // A payment for the current period: the first payment, a renewal, a retry, or a payment of
+  // an open renewal invoice. The period is paid; retries stop.
+  if (subscription.status === 'canceled') {
+    return
+  }
+  const wasFirst = subscription.status === 'incomplete'
+  const updated = await update(req, subscription, {
+    dunning: { attempts: 0, firstFailedAt: null, invoice: null, lastFailure: null, nextAttemptAt: null },
+    status: 'active',
+  })
+  const { onRenewal } = runtimeOf(req.payload).hooks
+  const invoice = idOf(payment.invoice)
+  if (onRenewal && !wasFirst && invoice !== null) {
+    await afterCommit(req.payload, req, 'onRenewal', () => onRenewal({ invoice: { id: invoice }, payment, subscription: updated }))
   }
 }
 
 const onFailed = async (req: PayloadRequest, subscription: Subscription, payment: BillingPayment, period: { end: Date; start: Date }) => {
-  if (!sameInstant(subscription.currentPeriodStart, period.start)) {
-    return
-  }
   // The first payment failed or was canceled: the subscription never began.
   if (subscription.status === 'incomplete') {
     await update(req, subscription, { endedAt: new Date().toISOString(), status: 'canceled' })
     return
   }
-  // A renewal failed: the period has begun unpaid.
+  // A renewal or a retry failed: the period has begun unpaid. The retries are scheduled from
+  // the first failure, which counts as no earlier than the start of the period.
   if (subscription.status === 'active' || subscription.status === 'trialing' || subscription.status === 'past_due') {
-    await update(req, subscription, {
-      dunning: {
-        attempts: (subscription.dunning?.attempts ?? 0) + 1,
+    const now = new Date()
+    await recordFailure(
+      req.payload,
+      subscription,
+      {
+        at: now > period.start ? now : period.start,
         invoice: idOf(payment.invoice),
-        lastFailure: `Payment ${String(payment.id)} ${payment.status}`,
-        nextAttemptAt: subscription.dunning?.nextAttemptAt ?? null,
+        payment,
+        reason: `Payment ${String(payment.id)} ${payment.status}`,
       },
-      status: 'past_due',
-    })
+      req,
+    )
   }
 }

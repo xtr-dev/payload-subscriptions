@@ -17,6 +17,50 @@ const testRenewalOutcome = (subscription: Subscription): unknown => {
   return typeof metadata === 'object' && metadata !== null ? (metadata as Record<string, unknown>).testRenewalOutcome : undefined
 }
 
+export interface PaymentArgs {
+  invoice: { amount: number; id: number | string; number?: unknown }
+  mode: 'first' | 'renewal'
+  period: { end: Date; start: Date }
+  price: Pick<Price, 'currency' | 'name'>
+  redirectUrl?: string
+  req?: PayloadRequest
+  subscription: Subscription
+}
+
+/**
+ * A payment of an invoice of a subscription: a first payment that saves the payment method,
+ * or a renewal that charges the saved one. Also used for the retries of a failed renewal,
+ * which pay the same invoice.
+ */
+export const createPeriodPayment = async (payload: Payload, args: PaymentArgs): Promise<BillingPayment> => {
+  const runtime = runtimeOf(payload)
+  const { invoice, period, price, req, subscription } = args
+  return (await payload.create({
+    collection: runtime.payments,
+    context: asPlugin(),
+    data: {
+      amount: invoice.amount,
+      currency: price.currency,
+      description: `${String(invoice.number ?? 'Invoice')}: ${price.name}`,
+      invoice: invoice.id,
+      // The test provider takes the outcome of a renewal from the payment's metadata; a
+      // subscription of the test provider can ask for one in its own metadata.
+      ...(subscription.provider === 'test' && testRenewalOutcome(subscription) ? { metadata: { testRenewalOutcome: testRenewalOutcome(subscription) } } : {}),
+      provider: subscription.provider,
+      recurring:
+        args.mode === 'first'
+          ? { customerId: subscription.providerIds?.customerId ?? undefined, mode: 'first' }
+          : { customerId: subscription.providerIds?.customerId ?? undefined, mandateId: subscription.providerIds?.mandateId ?? undefined, mode: 'renewal' },
+      redirectUrl: args.redirectUrl,
+      status: 'pending',
+      subscription: subscription.id,
+      subscriptionPeriod: { end: period.end.toISOString(), start: period.start.toISOString() },
+    } as never,
+    overrideAccess: true,
+    req,
+  })) as unknown as BillingPayment
+}
+
 export interface ChargeArgs {
   /** Lines in place of the price's one line, for a plan change. */
   items?: Record<string, unknown>[]
@@ -72,29 +116,7 @@ export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<
   })) as unknown as Charge['invoice']
 
   try {
-    const payment = (await payload.create({
-      collection: runtime.payments,
-      context: asPlugin(),
-      data: {
-        ...link,
-        amount: invoice.amount,
-        currency: price.currency,
-        description: `${String(invoice.number ?? 'Invoice')}: ${price.name}`,
-        invoice: invoice.id,
-        provider: subscription.provider,
-        recurring:
-          args.mode === 'first'
-            ? { customerId: subscription.providerIds?.customerId ?? undefined, mode: 'first' }
-            : { customerId: subscription.providerIds?.customerId ?? undefined, mandateId: subscription.providerIds?.mandateId ?? undefined, mode: 'renewal' },
-        // The test provider takes the outcome of a renewal from the payment's metadata; a
-        // subscription of the test provider can ask for one in its own metadata.
-        ...(subscription.provider === 'test' && testRenewalOutcome(subscription) ? { metadata: { testRenewalOutcome: testRenewalOutcome(subscription) } } : {}),
-        redirectUrl: args.redirectUrl,
-        status: 'pending',
-      } as never,
-      overrideAccess: true,
-      req,
-    })) as unknown as BillingPayment
+    const payment = await createPeriodPayment(payload, { invoice, mode: args.mode, period, price, redirectUrl: args.redirectUrl, req, subscription })
     return { invoice, payment }
   } catch (error) {
     await payload.update({ id: invoice.id, collection: runtime.invoices, context: asPlugin(), data: { status: 'void' } as never, overrideAccess: true, req })

@@ -58,6 +58,7 @@ There is no quick start yet. It comes with the first release.
 - [Prices and subscriptions](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md)
 - [Start a subscription](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
 - [Renewals](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md)
+- [Failed payments and retries](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/dunning.md)
 - [Plan changes and proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
 - [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), for
   maintainers and reviewers.

@@ -1,4 +1,4 @@
-import type { CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
 
 import type { ResolvedConfig } from '../config.js'
 
@@ -14,7 +14,7 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 /** Fields anyone with write access may change. Every other field is the plugin's. */
 const HOST_FIELDS = new Set(['billingAddress', 'customerInfo', 'metadata'])
 
-export const createSubscriptionsCollection = (config: ResolvedConfig): CollectionConfig => {
+export const createSubscriptionsCollection = (config: ResolvedConfig, afterChange: CollectionAfterChangeHook): CollectionConfig => {
   const guard: CollectionBeforeValidateHook = ({ context, data, operation, originalDoc }) => {
     if (!data) {
       return data
@@ -100,6 +100,7 @@ export const createSubscriptionsCollection = (config: ResolvedConfig): Collectio
       admin: { description: 'Retries of a failed renewal' },
       fields: [
         { name: 'attempts', type: 'number', defaultValue: 0 },
+        { name: 'firstFailedAt', type: 'date' },
         { name: 'nextAttemptAt', type: 'date', index: true },
         { name: 'lastFailure', type: 'text' },
         { name: 'invoice', type: 'relationship', relationTo: config.invoices },
@@ -121,6 +122,6 @@ export const createSubscriptionsCollection = (config: ResolvedConfig): Collectio
     access: withDefaultAccess(config.subscriptions.access),
     admin: { defaultColumns: ['id', 'status', 'price', 'currentPeriodEnd'], group: 'Billing' },
     fields: fields.map((field) => ('name' in field && !HOST_FIELDS.has(field.name) ? { ...field, admin: { ...field.admin, readOnly: true } } as Field : field)),
-    hooks: { beforeValidate: [guard] },
+    hooks: { afterChange: [afterChange], beforeValidate: [guard] },
   }
 }
