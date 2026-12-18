@@ -41,6 +41,8 @@ This package uses billing's public API only. When it needs something billing doe
 
 The README is also the page on npmjs.com, so it links to files in this repository with absolute URLs. The pages in `docs/` are for users of the plugin, except `docs/DESIGN.md`, which is for maintainers and reviewers. Write without contractions, in short paragraphs.
 
+Write the README, the pages in `docs/` and code comments by [DOCS-STYLE.md](https://github.com/xtr-dev/.github/blob/main/DOCS-STYLE.md), the writing rule for all xtr-dev plugins. Run its checklist before you merge a documentation change and before every release.
+
 ## Pull requests and releases
 
 Give a pull request a conventional-commit title (`fix: …`, `feat: …`, `docs: …`) and do not change the version in `package.json`. Pull requests are squash-merged, so the title becomes the commit message on `main`. Releases are cut with the manual "Release" workflow, which derives the version and `CHANGELOG.md` from the conventional commits on `main` since the last tag. The first release needs the owner's approval.
