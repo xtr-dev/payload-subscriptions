@@ -5,7 +5,9 @@ Recurring billing for [Payload CMS](https://payloadcms.com) 3, built on
 Each period is then charged through billing's providers (the test provider, Mollie and Stripe)
 and recorded as a billing payment and invoice, with billing's invoice numbers and tax.
 
-**Status: in development.** The package is not published yet, and the plugin adds nothing yet.
+**Status: in development.** The package is not published yet. So far it has
+[`prorate`](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md), the
+calculation for plan changes; the plugin itself adds nothing yet.
 What it will do, and in which order it is built, is in
 [the design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md).
 
@@ -41,6 +43,7 @@ There is no quick start yet. It comes with the first release.
 
 ## More documentation
 
+- [Plan changes and proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
 - [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), for
   maintainers and reviewers.
 
