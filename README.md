@@ -18,8 +18,10 @@ and recorded as a billing payment and invoice, with billing's invoice numbers an
 calculation for plan changes, and the
 [prices and subscriptions collections](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md).
 Subscriptions can be [started](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
-with the test provider, and
-[renewed](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md).
+with the test provider,
+[renewed](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md),
+retried when a payment fails, and
+[changed or canceled](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/managing.md).
 What it will do, and in which order it is built, is in
 [the design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md).
 
@@ -59,7 +61,8 @@ There is no quick start yet. It comes with the first release.
 - [Start a subscription](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/subscriptions.md)
 - [Renewals](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/renewals.md)
 - [Failed payments and retries](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/dunning.md)
-- [Plan changes and proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
+- [Plan changes and cancellation](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/managing.md)
+- [Proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
 - [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), for
   maintainers and reviewers.
 
