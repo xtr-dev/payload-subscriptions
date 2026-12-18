@@ -36,6 +36,8 @@ fi
 for dependency in payload; do
   ln -s "$repository_directory/node_modules/$dependency" "node_modules/$dependency"
 done
+mkdir -p node_modules/@xtr-dev
+ln -s "$repository_directory/node_modules/@xtr-dev/payload-billing" node_modules/@xtr-dev/payload-billing
 
 node --input-type=module --eval '
   import { existsSync } from "node:fs"

@@ -1,0 +1,47 @@
+import type { CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
+
+import { changed } from '../compare.js'
+import { isPluginWrite } from '../write.js'
+import { refusal } from '../refusal.js'
+
+/**
+ * Adds to a billing collection (payments, invoices) the subscription a document belongs to
+ * and the period it is for. Only the plugin writes them: a payment that points at a
+ * subscription moves that subscription when it succeeds, so letting any other write set it
+ * would let that write activate a subscription.
+ */
+export const addSubscriptionFields = (collection: CollectionConfig, subscriptionsSlug: string): CollectionConfig => {
+  const guard: CollectionBeforeValidateHook = ({ context, data, originalDoc }) => {
+    if (data && !isPluginWrite(context)) {
+      for (const name of ['subscription', 'subscriptionPeriod']) {
+        if (name in data && changed(originalDoc?.[name], data[name])) {
+          throw refusal(`${name} is kept by the subscriptions plugin`, name)
+        }
+      }
+    }
+    return data
+  }
+  const fields: Field[] = [
+    {
+      name: 'subscription',
+      type: 'relationship',
+      admin: { position: 'sidebar', readOnly: true },
+      index: true,
+      relationTo: subscriptionsSlug,
+    },
+    {
+      name: 'subscriptionPeriod',
+      type: 'group',
+      admin: { position: 'sidebar', readOnly: true },
+      fields: [
+        { name: 'start', type: 'date', index: true },
+        { name: 'end', type: 'date' },
+      ],
+    },
+  ]
+  return {
+    ...collection,
+    fields: [...collection.fields, ...fields],
+    hooks: { ...collection.hooks, beforeValidate: [guard, ...(collection.hooks?.beforeValidate ?? [])] },
+  }
+}
