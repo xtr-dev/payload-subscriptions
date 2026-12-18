@@ -9,10 +9,13 @@ import {
   cancelSubscription,
   changeSubscriptionPlan,
   createSubscription,
+  getSubscriptionStatus,
+  payOpenInvoice,
   resumeSubscription,
   runRenewals,
   SubscriptionError,
 } from '../src/index.js'
+import { idOf } from '../src/types.js'
 import { createPrice, customer, read, startApp } from './helpers/app.js'
 
 const planChanges: Array<Record<string, unknown>> = []
@@ -178,5 +181,44 @@ describe('cancelSubscription', () => {
     expect(canceled.endedAt).toBeTruthy()
     expect(canceled.dunning?.nextAttemptAt ?? null).toBeNull()
     expect(await codeOf(cancelSubscription(payload, subscription.id))).toBe('wrong-status')
+  })
+})
+
+describe('getSubscriptionStatus', () => {
+  test('tells whether the customer has what they pay for', async () => {
+    const { subscription } = await active({}, { metadata: { testRenewalOutcome: 'failed' } })
+    expect(await getSubscriptionStatus(payload, subscription.id, { now: midway })).toMatchObject({
+      cancelAtPeriodEnd: false,
+      currentPeriodEnd: new Date(subscription.currentPeriodEnd),
+      entitled: true,
+      status: 'active',
+    })
+    await runRenewals(payload, { now: new Date(subscription.currentPeriodEnd) })
+    expect(await getSubscriptionStatus(payload, subscription.id)).toMatchObject({ entitled: true, status: 'past_due' })
+    await cancelSubscription(payload, subscription.id, { at: 'now' })
+    expect(await getSubscriptionStatus(payload, subscription.id)).toMatchObject({ entitled: false, status: 'canceled' })
+  })
+})
+
+describe('payOpenInvoice', () => {
+  test('lets the customer pay a past due subscription through a checkout page, which saves the new payment method', async () => {
+    const { subscription } = await active({}, { metadata: { testRenewalOutcome: 'failed' } })
+    await runRenewals(payload, { now: new Date(subscription.currentPeriodEnd) })
+    const pastDue = await read(payload, 'subscriptions', subscription.id)
+
+    const payment = await payOpenInvoice(payload, subscription.id, { redirectUrl: 'https://example.com/account' })
+    expect(payment).toMatchObject({ recurring: { mode: 'first' }, status: 'pending' })
+    expect(idOf(payment.invoice)).toBe(pastDue.dunning.invoice)
+    expect(payment.checkoutUrl).toBeTruthy()
+
+    await settleTestPayment(payload, { outcome: 'paid', paymentId: payment.id })
+    const paid = await read(payload, 'subscriptions', subscription.id)
+    expect(paid.status).toBe('active')
+    expect(paid.providerIds.mandateId).not.toBe(pastDue.providerIds.mandateId)
+  })
+
+  test('refuses a subscription with nothing to pay', async () => {
+    const { subscription } = await active()
+    expect(await codeOf(payOpenInvoice(payload, subscription.id))).toBe('wrong-status')
   })
 })
