@@ -35,7 +35,7 @@ CI also runs every suite on the oldest Payload the peer range allows (3.37.0). T
 
 ## Changes that billing must make
 
-This package uses billing's public API only. When it needs something billing does not offer, that goes into billing as a pull request of its own, small and generic. Until billing releases it, build and test against a packed tarball of billing's `main` branch: `vendor/payload-billing-main-<commit>.tgz`, the `@xtr-dev/payload-billing` development dependency. Replace it with the released version, and raise the peer range to that version, before the first release of this package. Billing 0.19.0 has `getBillingCollections` and credit lines; saved payment methods (`payments.recurring`) are on billing's `main` and not released yet.
+This package uses billing's public API only. When it needs something billing does not offer, that goes into billing as a pull request of its own, small and generic. Until billing releases it, build and test against a packed tarball of billing's `main` branch: `vendor/payload-billing-main-<commit>.tgz`, the `@xtr-dev/payload-billing` development dependency. Replace it with the released version, and raise the peer range to that version, before the first release of this package. Billing 0.19.0 has `getBillingCollections` and credit lines; saved payment methods (`payments.recurring`, for the test provider, Mollie and Stripe) are on billing's `main` and not released yet.
 
 ## Documentation
 
