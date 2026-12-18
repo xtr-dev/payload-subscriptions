@@ -1,4 +1,4 @@
-import type { CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
 
 import { changed } from '../compare.js'
 import { isPluginWrite } from '../write.js'
@@ -10,7 +10,11 @@ import { refusal } from '../refusal.js'
  * subscription moves that subscription when it succeeds, so letting any other write set it
  * would let that write activate a subscription.
  */
-export const addSubscriptionFields = (collection: CollectionConfig, subscriptionsSlug: string): CollectionConfig => {
+export const addSubscriptionFields = (
+  collection: CollectionConfig,
+  subscriptionsSlug: string,
+  afterChange?: CollectionAfterChangeHook,
+): CollectionConfig => {
   const guard: CollectionBeforeValidateHook = ({ context, data, originalDoc }) => {
     if (data && !isPluginWrite(context)) {
       for (const name of ['subscription', 'subscriptionPeriod']) {
@@ -42,6 +46,10 @@ export const addSubscriptionFields = (collection: CollectionConfig, subscription
   return {
     ...collection,
     fields: [...collection.fields, ...fields],
-    hooks: { ...collection.hooks, beforeValidate: [guard, ...(collection.hooks?.beforeValidate ?? [])] },
+    hooks: {
+      ...collection.hooks,
+      afterChange: [...(collection.hooks?.afterChange ?? []), ...(afterChange ? [afterChange] : [])],
+      beforeValidate: [guard, ...(collection.hooks?.beforeValidate ?? [])],
+    },
   }
 }
