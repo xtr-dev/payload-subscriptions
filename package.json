@@ -1,0 +1,103 @@
+{
+  "name": "@xtr-dev/payload-subscriptions",
+  "version": "0.0.0",
+  "description": "Recurring billing for Payload CMS 3, built on @xtr-dev/payload-billing: prices, subscriptions, renewals, dunning and plan changes with proration",
+  "license": "MIT",
+  "author": "xtr.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xtr-dev/payload-subscriptions.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xtr-dev/payload-subscriptions/issues"
+  },
+  "homepage": "https://github.com/xtr-dev/payload-subscriptions#readme",
+  "keywords": [
+    "payload",
+    "payloadcms",
+    "plugin",
+    "subscriptions",
+    "recurring-billing",
+    "proration",
+    "billing"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "pnpm build:types && pnpm build:swc",
+    "build:swc": "swc ./src -d ./dist --config-file .swcrc --strip-leading-paths",
+    "build:types": "tsc -p tsconfig.build.json",
+    "clean": "rimraf --glob \"{dist,*.tsbuildinfo}\"",
+    "knip": "knip && knip --production",
+    "lint": "eslint",
+    "lint:fix": "eslint ./src --fix",
+    "prepublishOnly": "pnpm clean && pnpm build",
+    "test": "vitest run",
+    "test:mongo": "cross-env DATABASE_ADAPTER=mongodb vitest run",
+    "test:postgres": "cross-env DATABASE_ADAPTER=postgres vitest run",
+    "test:pack": "pnpm build && sh scripts/verify-packed-exports.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@xtr-dev/payload-billing": ">=0.18.0 <1",
+    "payload": "^3.37.0"
+  },
+  "engines": {
+    "node": "^22.23.5 || ^24.22.3 || >=26.13.1",
+    "pnpm": "^9 || ^10"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "import": "./dist/index.js",
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "access": "public"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp",
+      "esbuild",
+      "unrs-resolver",
+      "mongodb-memory-server"
+    ]
+  },
+  "registry": "https://registry.npmjs.org/",
+  "packageManager": "pnpm@10.12.4+sha512.5ea8b0deed94ed68691c9bad4c955492705c5eeb8a87ef86bc62c74a26b037b08ff9570f108b2e4dbd1dd1a9186fea925e527f141c648e85af45631074680184",
+  "devDependencies": {
+    "@payloadcms/db-mongodb": "3.96.0",
+    "@payloadcms/db-postgres": "3.96.0",
+    "@payloadcms/db-sqlite": "3.96.0",
+    "@payloadcms/eslint-config": "3.28.0",
+    "@swc/cli": "0.8.2",
+    "@swc/core": "^1.16.31",
+    "@types/node": "^22.20.8",
+    "@xtr-dev/payload-billing": "0.18.1",
+    "@xtr-dev/payload-tx": "0.3.0",
+    "cross-env": "^10.1.0",
+    "eslint": "^9.39.5",
+    "graphql": "^16.15.0",
+    "knip": "6.55.0",
+    "mongodb-memory-server": "12.0.0",
+    "payload": "3.96.0",
+    "prettier": "^3.10.3",
+    "rimraf": "6.1.5",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
