@@ -6,7 +6,17 @@ import { SubscriptionError } from '../errors.js'
 import { runtimeOf } from '../runtime.js'
 import { idOf } from '../types.js'
 
+/**
+ * Whether `id` can be the id of a document on this database. MongoDB refuses a query for an
+ * id that is not an ObjectId, where SQL databases find nothing.
+ */
+const possibleId = (payload: Payload, id: unknown): boolean =>
+  payload.db.name !== 'mongoose' || /^[a-f0-9]{24}$/i.test(String(id))
+
 export const readPrice = async (payload: Payload, id: Ref, req?: PayloadRequest): Promise<Price> => {
+  if (!possibleId(payload, idOf(id))) {
+    throw new SubscriptionError('not-found', `Price ${String(idOf(id))} does not exist`)
+  }
   const found = await payload.find({
     collection: runtimeOf(payload).prices,
     depth: 0,
