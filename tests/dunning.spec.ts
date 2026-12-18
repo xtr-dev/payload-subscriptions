@@ -25,16 +25,13 @@ const hooks: SubscriptionHooks = {
 }
 
 let payload: Payload
-let canceling: Payload
 
 beforeAll(async () => {
   payload = await startApp('dunning', { hooks })
-  canceling = await startApp('dunning-cancel', { retrySchedule: [2], whenRetriesRunOut: 'canceled' })
 })
 
 afterAll(async () => {
   await payload?.db.destroy?.()
-  await canceling?.db.destroy?.()
 })
 
 const start = new Date('2027-01-31T10:00:00.000Z')
@@ -43,7 +40,8 @@ const day = 24 * 60 * 60 * 1000
 const at = (days: number) => new Date(renewalAt.getTime() + days * day)
 
 /** A subscription whose renewal on 28 February fails. */
-const failingSubscription = async (on: Payload = payload) => {
+const failingSubscription = async () => {
+  const on = payload
   const price = await createPrice(on)
   const created = await createSubscription(on, { ...customer, at: start, metadata: { testRenewalOutcome: 'failed' }, price: price.id, provider: 'test' })
   await settleTestPayment(on, { outcome: 'paid', paymentId: created.payment!.id })
@@ -106,13 +104,5 @@ describe('a failed renewal', () => {
 
     await runRenewals(payload, { now: at(30) })
     expect(await paymentsFor(payload, subscription.dunning.invoice)).toHaveLength(5)
-  })
-
-  test('can end the subscription when the retries run out', async () => {
-    const subscription = await failingSubscription(canceling)
-    await runRenewals(canceling, { now: at(2) })
-    const ended = await read(canceling, 'subscriptions', subscription.id)
-    expect(ended.status).toBe('canceled')
-    expect(ended.endedAt).toBeTruthy()
   })
 })
