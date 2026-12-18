@@ -19,6 +19,11 @@ export interface SubscriptionsPluginConfig {
   customerCollection?: string
   /** Slug of the collection with your products or plans. Adds a `product` relationship to prices. */
   productCollection?: string
+  /**
+   * The time zone in which periods are counted: a monthly period ends on the same day of the
+   * month and the same time on the wall. `UTC` by default.
+   */
+  timeZone?: string
 }
 
 /** The slugs and access the plugin works with, resolved once from the options. */

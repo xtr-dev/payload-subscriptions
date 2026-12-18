@@ -26,6 +26,7 @@ that says so.
 |---|---|---|
 | `productCollection` | none | Your collection of products or plans. Adds a `product` relationship to prices |
 | `customerCollection` | none | Your customers collection. Adds a `customer` relationship to subscriptions. Use the same one as billing's `customerRelationSlug` |
+| `timeZone` | `'UTC'` | The time zone in which periods are counted, see [Periods](./subscriptions.md#periods) |
 | `collections.prices` | `'prices'` | A slug, or `{ slug?, access? }` |
 | `collections.subscriptions` | `'subscriptions'` | A slug, or `{ slug?, access? }` |
 
@@ -53,7 +54,7 @@ Once a subscription uses a price, its `amount`, `currency`, `interval`, `interva
 ## Subscriptions
 
 A subscription is created and changed by the plugin's functions, not by writing the document.
-The functions come in the next versions.
+See [Start a subscription](./subscriptions.md).
 
 | Field | |
 |---|---|
@@ -64,6 +65,7 @@ The functions come in the next versions.
 | `customerInfo`, `billingAddress` | Copied onto every invoice of the subscription |
 | `currentPeriodStart`, `currentPeriodEnd` | The period that is paid or being collected |
 | `trialEnd` | When the trial ends |
+| `billingAnchor`, `periodNumber` | Where the periods are counted from, and which period is the current one |
 | `cancelAtPeriodEnd`, `canceledAt`, `endedAt` | Cancellation |
 | `pendingChange` | A plan change that takes effect at the end of the period |
 | `dunning` | Retries of a failed renewal |

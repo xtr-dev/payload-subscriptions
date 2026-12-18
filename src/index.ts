@@ -3,3 +3,8 @@ export type { CollectionAccess, CollectionOption, SubscriptionsPluginConfig } fr
 export type { SubscriptionStatus } from './collections/subscriptions.js'
 export { prorate, ProrationError } from './prorate.js'
 export type { ProrateArgs, Proration, ProrationLine, ProrationPrice, ProrationRounding, ProrationUnit } from './prorate.js'
+export { createSubscription } from './functions/createSubscription.js'
+export type { CreateSubscriptionArgs, CreateSubscriptionResult } from './functions/createSubscription.js'
+export { SubscriptionError } from './errors.js'
+export { periodEnd } from './period.js'
+export type { PeriodLength } from './period.js'

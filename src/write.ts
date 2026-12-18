@@ -8,11 +8,7 @@ import type { RequestContext } from 'payload'
  */
 const PLUGIN_WRITE = '@xtr-dev/payload-subscriptions:write'
 
-/**
- * The `context` for a write by the plugin.
- *
- * @internal Used by the plugin's functions and its tests; not part of the package's API.
- */
+/** The `context` for a write by the plugin. Not exported from the package. */
 export const asPlugin = (context: RequestContext = {}): RequestContext => ({ ...context, [PLUGIN_WRITE]: true })
 
 /** Whether the write was made through {@link asPlugin}. */

@@ -1,4 +1,4 @@
-import type { CollectionSlug, Config, Field } from 'payload'
+import type { Config, Field } from 'payload'
 
 import { getBillingCollections } from '@xtr-dev/payload-billing'
 
@@ -8,6 +8,8 @@ import { addSubscriptionFields } from './collections/billingFields.js'
 import { createPricesCollection } from './collections/prices.js'
 import { createSubscriptionsCollection } from './collections/subscriptions.js'
 import { collectionOption } from './config.js'
+import { onPaymentChange } from './events.js'
+import { recordRuntime } from './runtime.js'
 
 /** The keys of the providers billing registered, read from the options of the payments' `provider` field. */
 const providerKeys = (config: Config, paymentsSlug: string): string[] => {
@@ -43,12 +45,21 @@ export const subscriptionsPlugin =
 
     config.collections = [
       ...(config.collections ?? []).map((collection) =>
-        collection.slug === billing.payments || collection.slug === billing.invoices
-          ? addSubscriptionFields(collection, resolved.subscriptions.slug)
-          : collection,
+        collection.slug === billing.payments
+          ? addSubscriptionFields(collection, resolved.subscriptions.slug, onPaymentChange)
+          : collection.slug === billing.invoices
+            ? addSubscriptionFields(collection, resolved.subscriptions.slug)
+            : collection,
       ),
       createPricesCollection(resolved),
       createSubscriptionsCollection(resolved),
     ]
+    recordRuntime(config, {
+      invoices: billing.invoices,
+      payments: billing.payments,
+      prices: resolved.prices.slug,
+      subscriptions: resolved.subscriptions.slug,
+      timeZone: options.timeZone ?? 'UTC',
+    })
     return config
   }

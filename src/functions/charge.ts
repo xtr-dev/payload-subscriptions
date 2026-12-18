@@ -1,0 +1,95 @@
+import type { Payload, PayloadRequest } from 'payload'
+
+import type { BillingPayment, Price, Subscription } from '../types.js'
+
+import { runtimeOf } from '../runtime.js'
+import { idOf } from '../types.js'
+import { asPlugin } from '../write.js'
+
+/** "1 Jan 2027 to 31 Jan 2027": the last day shown is the one before the end. */
+const describePeriod = (start: Date, end: Date, timeZone: string): string => {
+  const format = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone, year: 'numeric' })
+  return `${format.format(start)} to ${format.format(new Date(end.getTime() - 1))}`
+}
+
+export interface ChargeArgs {
+  /** Lines in place of the price's one line, for a plan change. */
+  items?: Record<string, unknown>[]
+  mode: 'first' | 'renewal'
+  period: { end: Date; start: Date }
+  price: Price
+  quantity: number
+  redirectUrl?: string
+  req?: PayloadRequest
+  subscription: Subscription
+}
+
+export interface Charge {
+  invoice: Record<string, unknown> & { amount: number; id: number | string }
+  payment: BillingPayment
+}
+
+/**
+ * Creates the invoice for a period of a subscription, with billing's numbering and tax, and a
+ * payment for it at the subscription's provider: a first payment that saves the payment
+ * method, or a renewal that charges the saved one. When the payment cannot be created, the
+ * invoice is voided, so its number stays in the series and nothing is left open.
+ */
+export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<Charge> => {
+  const runtime = runtimeOf(payload)
+  const { period, price, quantity, req, subscription } = args
+  const link = { subscription: subscription.id, subscriptionPeriod: { end: period.end.toISOString(), start: period.start.toISOString() } }
+  const items = args.items ?? [
+    {
+      description: `${price.name}, ${describePeriod(period.start, period.end, runtime.timeZone)}`,
+      quantity,
+      unitAmount: price.amount,
+      ...(typeof price.taxRate === 'number' ? { taxRate: price.taxRate } : {}),
+      ...(price.taxCategory ? { taxCategory: price.taxCategory } : {}),
+    },
+  ]
+  const customer = idOf(subscription.customer)
+  const invoice = (await payload.create({
+    collection: runtime.invoices,
+    context: asPlugin(),
+    data: {
+      ...link,
+      billingAddress: subscription.billingAddress ?? undefined,
+      currency: price.currency,
+      ...(customer !== null ? { customer } : {}),
+      customerInfo: subscription.customerInfo ?? undefined,
+      items,
+      pricesIncludeTax: price.pricesIncludeTax === true,
+      status: 'open',
+    } as never,
+    overrideAccess: true,
+    req,
+  })) as unknown as Charge['invoice']
+
+  try {
+    const payment = (await payload.create({
+      collection: runtime.payments,
+      context: asPlugin(),
+      data: {
+        ...link,
+        amount: invoice.amount,
+        currency: price.currency,
+        description: `${String(invoice.number ?? 'Invoice')}: ${price.name}`,
+        invoice: invoice.id,
+        provider: subscription.provider,
+        recurring:
+          args.mode === 'first'
+            ? { customerId: subscription.providerIds?.customerId ?? undefined, mode: 'first' }
+            : { customerId: subscription.providerIds?.customerId ?? undefined, mandateId: subscription.providerIds?.mandateId ?? undefined, mode: 'renewal' },
+        redirectUrl: args.redirectUrl,
+        status: 'pending',
+      } as never,
+      overrideAccess: true,
+      req,
+    })) as unknown as BillingPayment
+    return { invoice, payment }
+  } catch (error) {
+    await payload.update({ id: invoice.id, collection: runtime.invoices, context: asPlugin(), data: { status: 'void' } as never, overrideAccess: true, req })
+    throw error
+  }
+}

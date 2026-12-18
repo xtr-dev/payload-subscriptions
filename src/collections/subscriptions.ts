@@ -75,6 +75,12 @@ export const createSubscriptionsCollection = (config: ResolvedConfig): Collectio
     },
     { name: 'currentPeriodStart', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'currentPeriodEnd', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } }, index: true },
+    {
+      name: 'billingAnchor',
+      type: 'date',
+      admin: { description: 'Where the periods are counted from: the start of the first paid period' },
+    },
+    { name: 'periodNumber', type: 'number', admin: { description: 'The current period, counted from the anchor. 0 during a trial' }, defaultValue: 0 },
     { name: 'trialEnd', type: 'date' },
     { name: 'cancelAtPeriodEnd', type: 'checkbox', defaultValue: false },
     { name: 'canceledAt', type: 'date' },
