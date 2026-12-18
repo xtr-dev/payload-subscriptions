@@ -289,7 +289,7 @@ export interface SubscriptionStatusResult {
 const ENTITLED = new Set(['active', 'past_due', 'trialing'])
 
 /** The facts a host needs to give or refuse access. */
-export const getSubscriptionStatus = async (payload: Payload, id: Ref, options: { now?: Date; req?: PayloadRequest } = {}): Promise<SubscriptionStatusResult> => {
+export const getSubscriptionStatus = async (payload: Payload, id: Ref, options: { req?: PayloadRequest } = {}): Promise<SubscriptionStatusResult> => {
   const subscription = await readSubscription(payload, id, options.req)
   return {
     cancelAtPeriodEnd: subscription.cancelAtPeriodEnd === true,

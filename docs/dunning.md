@@ -62,6 +62,9 @@ subscriptionsPlugin({
     onStatusChange: async ({ subscription, previousStatus }) => {
       // For example: give or take away access
     },
+    onPlanChange: async ({ subscription, from, to, at }) => {
+      // from and to are { price, quantity }
+    },
   },
 })
 ```
