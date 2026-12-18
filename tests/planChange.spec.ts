@@ -187,7 +187,7 @@ describe('cancelSubscription', () => {
 describe('getSubscriptionStatus', () => {
   test('tells whether the customer has what they pay for', async () => {
     const { subscription } = await active({}, { metadata: { testRenewalOutcome: 'failed' } })
-    expect(await getSubscriptionStatus(payload, subscription.id, { now: midway })).toMatchObject({
+    expect(await getSubscriptionStatus(payload, subscription.id)).toMatchObject({
       cancelAtPeriodEnd: false,
       currentPeriodEnd: new Date(subscription.currentPeriodEnd),
       entitled: true,

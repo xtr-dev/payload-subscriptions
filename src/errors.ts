@@ -2,7 +2,6 @@
 export class SubscriptionError extends Error {
   readonly code:
     | 'change-in-progress'
-    | 'no-payment-method'
     | 'not-found'
     | 'price-inactive'
     | 'price-mismatch'
