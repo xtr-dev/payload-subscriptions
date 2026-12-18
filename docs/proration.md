@@ -1,7 +1,8 @@
-# Plan changes and proration
+# Proration
 
 `prorate` calculates what a plan change in the middle of a period costs. It needs no database
 and no plugin, so it also works for a host that keeps its own plans and periods.
+`changeSubscriptionPlan` uses it; see [Plan changes and cancellation](./managing.md).
 
 ## Example
 

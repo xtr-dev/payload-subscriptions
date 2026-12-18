@@ -1,6 +1,7 @@
 /** Why a function of the plugin refused. `code` is for code, `message` for people. */
 export class SubscriptionError extends Error {
   readonly code:
+    | 'change-in-progress'
     | 'no-payment-method'
     | 'not-found'
     | 'price-inactive'

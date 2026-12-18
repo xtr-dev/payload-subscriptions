@@ -95,6 +95,16 @@ export const createSubscriptionsCollection = (config: ResolvedConfig, afterChang
       ],
     },
     {
+      name: 'pendingUpgrade',
+      type: 'group',
+      admin: { description: 'A plan change that takes effect when its invoice is paid' },
+      fields: [
+        { name: 'price', type: 'relationship', relationTo: config.prices.slug },
+        { name: 'quantity', type: 'number' },
+        { name: 'invoice', type: 'relationship', relationTo: config.invoices },
+      ],
+    },
+    {
       name: 'dunning',
       type: 'group',
       admin: { description: 'Retries of a failed renewal' },
