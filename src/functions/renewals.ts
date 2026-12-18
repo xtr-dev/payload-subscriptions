@@ -10,6 +10,7 @@ import { idOf } from '../types.js'
 import { asPlugin } from '../write.js'
 import { recordFailure } from '../dunning.js'
 import { chargePeriod, createPeriodPayment } from './charge.js'
+import { reportPlanChange } from './manage.js'
 import { readPrice } from './read.js'
 
 export interface RunRenewalsOptions {
@@ -149,6 +150,7 @@ const renew = async (payload: Payload, subscription: Subscription): Promise<Outc
     })
     renewed.price = price.id
     renewed.quantity = quantity
+    await reportPlanChange(payload, renewed, { price: subscription.price, quantity: subscription.quantity })
   }
 
   const mandate = subscription.providerIds?.mandateId

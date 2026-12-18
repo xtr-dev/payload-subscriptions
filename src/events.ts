@@ -4,6 +4,7 @@ import type { BillingPayment, Subscription } from './types.js'
 
 import { afterCommit } from './afterCommit.js'
 import { recordFailure } from './dunning.js'
+import { reportPlanChange } from './functions/manage.js'
 import { runtimeOf } from './runtime.js'
 import { idOf } from './types.js'
 import { asPlugin } from './write.js'
@@ -78,6 +79,14 @@ export const onPaymentChange: CollectionAfterChangeHook = async ({ doc, previous
     return doc
   }
 
+  // The payment of a plan change now: the plan switches when it succeeds, and nothing
+  // changes when it fails. The subscription's status is not the payment's business.
+  const upgradeInvoice = idOf(subscription.pendingUpgrade?.invoice)
+  if (upgradeInvoice !== null && String(upgradeInvoice) === String(idOf(payment.invoice))) {
+    await onUpgradePayment(req, subscription, payment)
+    return doc
+  }
+
   if (payment.status === 'succeeded') {
     await onSucceeded(req, subscription, payment)
   } else if (SETTLED_BAD.has(payment.status)) {
@@ -125,5 +134,34 @@ const onFailed = async (req: PayloadRequest, subscription: Subscription, payment
       },
       req,
     )
+  }
+}
+
+const onUpgradePayment = async (req: PayloadRequest, subscription: Subscription, payment: BillingPayment) => {
+  const cleared = { pendingUpgrade: { invoice: null, price: null, quantity: null } }
+  if (payment.status === 'succeeded' && subscription.status !== 'canceled') {
+    const to = subscription.pendingUpgrade!
+    const updated = await update(req, subscription, {
+      ...cleared,
+      pendingChange: { price: null, quantity: null },
+      price: idOf(to.price),
+      quantity: to.quantity ?? subscription.quantity,
+    })
+    await reportPlanChange(req.payload, updated, { price: subscription.price, quantity: subscription.quantity }, req)
+  } else if (payment.status === 'succeeded' || SETTLED_BAD.has(payment.status)) {
+    await update(req, subscription, cleared)
+    if (SETTLED_BAD.has(payment.status)) {
+      const invoice = idOf(payment.invoice)
+      if (invoice !== null) {
+        await req.payload.update({
+          id: invoice,
+          collection: runtimeOf(req.payload).invoices,
+          context: asPlugin(),
+          data: { status: 'void' } as never,
+          overrideAccess: true,
+          req,
+        })
+      }
+    }
   }
 }

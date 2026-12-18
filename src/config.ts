@@ -16,6 +16,13 @@ import type { BillingPayment, Subscription } from './types.js'
 export interface SubscriptionHooks {
   /** A payment of a subscription failed. `actionUrl` is where the customer can pay, when there is one. */
   onPaymentFailed?: (args: { actionUrl: null | string; nextAttemptAt: Date | null; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
+  /** The subscription moved to another price or quantity. */
+  onPlanChange?: (args: {
+    at: Date
+    from: { price: number | string; quantity: number }
+    subscription: Subscription
+    to: { price: number | string; quantity: number }
+  }) => Promise<void> | void
   /** A period after the first was paid: a renewal, or a retry or a payment of an open renewal invoice. */
   onRenewal?: (args: { invoice: { id: number | string }; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
   /** The subscription's status changed. */

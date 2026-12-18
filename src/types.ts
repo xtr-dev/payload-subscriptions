@@ -36,6 +36,7 @@ export interface Subscription {
   id: number | string
   metadata?: unknown
   pendingChange?: { price?: null | Ref; quantity?: null | number } | null
+  pendingUpgrade?: { invoice?: null | Ref; price?: null | Ref; quantity?: null | number } | null
   periodNumber?: null | number
   price: Ref
   provider: string
