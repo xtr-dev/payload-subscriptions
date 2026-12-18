@@ -274,3 +274,65 @@ const chargeUpgrade = async (
     subscription: updated,
   }
 }
+
+export interface SubscriptionStatusResult {
+  cancelAtPeriodEnd: boolean
+  currentPeriodEnd: Date | null
+  /**
+   * Whether the customer has what they pay for: a subscription that is trialing, active, or
+   * past due while its retries run. Hosts with stricter rules read `status` instead.
+   */
+  entitled: boolean
+  status: Subscription['status']
+}
+
+const ENTITLED = new Set(['active', 'past_due', 'trialing'])
+
+/** The facts a host needs to give or refuse access. */
+export const getSubscriptionStatus = async (payload: Payload, id: Ref, options: { now?: Date; req?: PayloadRequest } = {}): Promise<SubscriptionStatusResult> => {
+  const subscription = await readSubscription(payload, id, options.req)
+  return {
+    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd === true,
+    currentPeriodEnd: subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null,
+    entitled: ENTITLED.has(subscription.status),
+    status: subscription.status,
+  }
+}
+
+/**
+ * A payment of a past due or unpaid subscription's open invoice that the customer makes
+ * through the provider's checkout page. It saves the payment method they use there, which
+ * the renewals charge from then on: this is how a customer replaces a card that failed.
+ * When it succeeds, the subscription is active again.
+ */
+export const payOpenInvoice = async (payload: Payload, id: Ref, options: { redirectUrl?: string; req?: PayloadRequest } = {}): Promise<BillingPayment> => {
+  const runtime = runtimeOf(payload)
+  const subscription = await readSubscription(payload, id, options.req)
+  const invoiceId = idOf(subscription.dunning?.invoice)
+  if ((subscription.status !== 'past_due' && subscription.status !== 'unpaid') || invoiceId === null) {
+    throw new SubscriptionError('wrong-status', `Subscription ${String(subscription.id)} has no open invoice to pay`)
+  }
+  const invoice = (await payload.findByID({ id: invoiceId, collection: runtime.invoices, depth: 0, overrideAccess: true, req: options.req })) as unknown as {
+    amount: number
+    id: number | string
+    number?: unknown
+    status: string
+    subscriptionPeriod?: { end?: string; start?: string }
+  }
+  if (invoice.status === 'uncollectible') {
+    await payload.update({ id: invoice.id, collection: runtime.invoices, context: asPlugin(), data: { status: 'open' } as never, overrideAccess: true, req: options.req })
+  }
+  const price = await readPrice(payload, subscription.price, options.req)
+  return createPeriodPayment(payload, {
+    invoice,
+    mode: 'first',
+    period: {
+      end: new Date(invoice.subscriptionPeriod?.end ?? subscription.currentPeriodEnd!),
+      start: new Date(invoice.subscriptionPeriod?.start ?? subscription.currentPeriodStart!),
+    },
+    price,
+    redirectUrl: options.redirectUrl,
+    req: options.req,
+    subscription,
+  })
+}
