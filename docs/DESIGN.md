@@ -163,11 +163,12 @@ refused on update then, with a 400. A new price is a new document.
 | `canceledAt` / `endedAt` | When cancellation was asked and when it took effect |
 | `pausedAt` / `resumesAt` | See [Pause](#pause) |
 | `pendingChange` | A plan change that takes effect at the period end: the new price and quantity |
-| `collection` | Dunning state: attempt count, next attempt, last failure |
+| `dunning` | Dunning state: attempt count, next attempt, last failure, the open invoice |
+| `renewalSequence` | Raised by every renewal and plan change |
 | `providerIds` | Customer, mandate or payment method, and provider subscription where one exists |
 | `metadata` | For the host |
 
-This package adds a `subscription` relationship and a `period` group (start and end) to
+This package adds a `subscription` relationship and a `subscriptionPeriod` group (start and end) to
 billing's payments and invoices, so the host can list what a subscription has charged.
 
 ### Statuses
@@ -376,8 +377,9 @@ state) are refused when sent through the API, as `payment.status` is today.
 - **One renewal per period.** A renewal claims the period with a counter on the subscription
   (`renewalSequence`), raised in the same transaction that creates the invoice, the way
   payment links use counted relationships today. A second job or server that reads the same
-  period finds the counter raised and stops. A unique index on (`subscription`, `periodStart`)
-  on invoices is the last guard.
+  period finds the counter raised and stops. There is no unique index on invoices for this:
+  MongoDB counts every invoice without a subscription as the same empty value in a unique
+  index, so the index would refuse ordinary invoices.
 - **Provider calls outside the transaction.** As `refundPayment` does, the invoice and the
   payment are reserved and committed first, then the provider is called with an idempotency
   key derived from the payment id (Mollie `Idempotency-Key`, Stripe `idempotencyKey`).

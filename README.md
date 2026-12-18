@@ -1,5 +1,13 @@
 # Payload Subscriptions
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/xtr-dev/payload-subscriptions/main/docs/icon.svg" width="96" height="96" alt="">
+</p>
+<p align="center">
+  <a href="https://github.com/xtr-dev/payload-subscriptions/actions/workflows/ci.yml"><img src="https://github.com/xtr-dev/payload-subscriptions/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/xtr-dev/payload-subscriptions/blob/main/LICENSE"><img src="https://img.shields.io/github/license/xtr-dev/payload-subscriptions" alt="License"></a>
+</p>
+
 Recurring billing for [Payload CMS](https://payloadcms.com) 3, built on
 [`@xtr-dev/payload-billing`](https://github.com/xtr-dev/payload-billing). A customer agrees once.
 Each period is then charged through billing's providers (the test provider, Mollie and Stripe)
@@ -7,7 +15,9 @@ and recorded as a billing payment and invoice, with billing's invoice numbers an
 
 **Status: in development.** The package is not published yet. So far it has
 [`prorate`](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md), the
-calculation for plan changes; the plugin itself adds nothing yet.
+calculation for plan changes, and the
+[prices and subscriptions collections](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md).
+Subscriptions cannot be started or charged yet.
 What it will do, and in which order it is built, is in
 [the design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md).
 
@@ -43,6 +53,7 @@ There is no quick start yet. It comes with the first release.
 
 ## More documentation
 
+- [Prices and subscriptions](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/collections.md)
 - [Plan changes and proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
 - [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), for
   maintainers and reviewers.

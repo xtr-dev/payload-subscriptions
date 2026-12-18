@@ -87,7 +87,7 @@
     "@swc/cli": "0.8.2",
     "@swc/core": "^1.16.31",
     "@types/node": "^22.20.8",
-    "@xtr-dev/payload-billing": "0.18.1",
+    "@xtr-dev/payload-billing": "file:vendor/payload-billing-main-aa96806.tgz",
     "@xtr-dev/payload-tx": "0.3.0",
     "cross-env": "^10.1.0",
     "eslint": "^9.39.5",
