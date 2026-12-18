@@ -75,19 +75,35 @@ export const onPaymentChange: CollectionAfterChangeHook = async ({ doc, previous
 }
 
 const onSucceeded = async (req: PayloadRequest, subscription: Subscription, _payment: BillingPayment, period: { end: Date; start: Date }) => {
-  // The first payment: the subscription begins, with the period that payment was for.
-  if (subscription.status === 'incomplete' && sameInstant(subscription.currentPeriodStart, period.start)) {
+  // A payment for the current period: the first payment, a renewal, or a payment of an open
+  // renewal invoice after a failure. The period is paid; retries stop.
+  if (subscription.status !== 'canceled' && sameInstant(subscription.currentPeriodStart, period.start)) {
     await update(req, subscription, {
-      currentPeriodEnd: period.end.toISOString(),
-      currentPeriodStart: period.start.toISOString(),
+      dunning: { attempts: 0, invoice: null, lastFailure: null, nextAttemptAt: null },
       status: 'active',
     })
   }
 }
 
-const onFailed = async (req: PayloadRequest, subscription: Subscription, _payment: BillingPayment, period: { end: Date; start: Date }) => {
+const onFailed = async (req: PayloadRequest, subscription: Subscription, payment: BillingPayment, period: { end: Date; start: Date }) => {
+  if (!sameInstant(subscription.currentPeriodStart, period.start)) {
+    return
+  }
   // The first payment failed or was canceled: the subscription never began.
-  if (subscription.status === 'incomplete' && sameInstant(subscription.currentPeriodStart, period.start)) {
+  if (subscription.status === 'incomplete') {
     await update(req, subscription, { endedAt: new Date().toISOString(), status: 'canceled' })
+    return
+  }
+  // A renewal failed: the period has begun unpaid.
+  if (subscription.status === 'active' || subscription.status === 'trialing' || subscription.status === 'past_due') {
+    await update(req, subscription, {
+      dunning: {
+        attempts: (subscription.dunning?.attempts ?? 0) + 1,
+        invoice: idOf(payment.invoice),
+        lastFailure: `Payment ${String(payment.id)} ${payment.status}`,
+        nextAttemptAt: subscription.dunning?.nextAttemptAt ?? null,
+      },
+      status: 'past_due',
+    })
   }
 }
