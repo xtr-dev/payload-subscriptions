@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1](https://github.com/xtr-dev/payload-subscriptions/compare/v0.1.0...v0.1.1) - 2026-12-19
+
+### Other
+- fix findings from the live docs review ([#14](https://github.com/xtr-dev/payload-subscriptions/issues/14)) ([b44872b](https://github.com/xtr-dev/payload-subscriptions/commit/b44872b6ff69be2f256b127e095406732bf742cd))
+- run the shared upgrade test from 0.1.0 ([#13](https://github.com/xtr-dev/payload-subscriptions/issues/13)) ([fdf37e6](https://github.com/xtr-dev/payload-subscriptions/commit/fdf37e6d67ed5d0f34b88d99144bea98b5506318))
+
 ## [0.1.0] - 2026-12-19
 
 ### Features

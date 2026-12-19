@@ -3,6 +3,34 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.1.1",
+      "date": "2026-12-19",
+      "commit": "b44872b",
+      "breaking": false,
+      "groups": {
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "fix findings from the live docs review (#14)",
+            "commit": "b44872b",
+            "hash": "b44872b6ff69be2f256b127e095406732bf742cd",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "ci",
+            "scope": null,
+            "description": "run the shared upgrade test from 0.1.0 (#13)",
+            "commit": "fdf37e6",
+            "hash": "fdf37e6d67ed5d0f34b88d99144bea98b5506318",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.1.0",
       "date": "2026-12-19",
       "commit": "ef43132",
