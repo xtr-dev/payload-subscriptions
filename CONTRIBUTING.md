@@ -14,6 +14,7 @@ pnpm lint
 pnpm knip
 pnpm test        # SQLite, in temporary files
 pnpm test:pack   # builds, packs and imports the tarball the way a host application would
+pnpm test:upgrade  # builds, then upgrades a database that the last published version filled, see below
 ```
 
 The same tests run on Postgres and MongoDB. Run one suite at a time: they share the database server.
@@ -31,7 +32,22 @@ Without `DATABASE_URI`, `pnpm test:mongo` starts an in-memory replica set. Remov
 
 The MongoDB URL needs `replicaSet`: without it Payload's adapter turns transactions off, and the tests would not cover the paths that read through a transaction.
 
-CI also runs every suite on the oldest Payload the peer range allows (3.37.0). The upgrade test that the xtr-dev plugins share is added after the first release, because it starts from the last published version.
+CI also runs every suite on the oldest Payload the peer range allows (3.37.0).
+
+### Upgrade test
+
+`pnpm test:upgrade` builds the plugin and runs the upgrade test that the xtr-dev plugins share. A host application gets the last published version of the plugin, with billing and its test provider. That version stores two prices and a subscription that paid its first month, renewed into a second one and moved to the dearer price halfway through it (`upgrade-test/seed.mjs`). The move leaves an invoice with a credit line for the unused time.
+
+The build then replaces that version and the schema is brought up to date. `upgrade-test/assert.mjs` reads every price, subscription, invoice and payment back and checks that nothing changed. It then renews the subscription with the build, through the payment method the old version saved.
+
+```sh
+pnpm test:upgrade                              # SQLite, with migrations and with schema push
+pnpm test:upgrade --mode migrations            # one mode: migrations or push
+DATABASE_ADAPTER=mongodb pnpm test:upgrade     # starts an in-memory replica set
+DATABASE_ADAPTER=postgres pnpm test:upgrade    # starts a Postgres container with Docker
+```
+
+With `DATABASE_URI` the Postgres run uses that server and creates databases of its own on it, named `upgrade_test_…`. A failure names the phase it happened in. CI runs the test as the `Upgrade` jobs, one per database and mode. [The runner's README](https://github.com/xtr-dev/.github/blob/main/upgrade-test/README.md) describes the phases and the files in `upgrade-test/`.
 
 ## Changes that billing must make
 
