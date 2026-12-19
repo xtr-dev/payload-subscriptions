@@ -77,21 +77,37 @@ const { entitled, status, currentPeriodEnd, cancelAtPeriodEnd } = await getSubsc
 )
 ```
 
-`entitled` is true for a subscription that is `trialing`, `active`, or `past_due` while its
-retries run. Read `status` for stricter rules.
+`entitled` is true for a subscription that is `trialing`, `active` or `past_due`. That includes
+a renewal payment that is still pending and a renewal that failed while its retries run. See
+[Status and access](./collections.md#status-and-access) for every case, and read `status` for
+stricter rules.
 
 ## Replace a failed payment method
 
-A customer whose card failed pays the open invoice through the provider's checkout page:
+A customer whose card failed pays the open invoice. `payOpenInvoice` creates the payment. How the
+customer pays it depends on the provider: Mollie and the test provider have a checkout page, and
+Stripe has none. Stripe's payment is confirmed on your own page with Stripe.js, as for the first
+payment (see [Providers](./providers.md#stripe)).
 
 ```typescript
+import { getStripeClientSecret } from '@xtr-dev/payload-billing/stripe'
 import { payOpenInvoice } from '@xtr-dev/payload-subscriptions'
 
 const payment = await payOpenInvoice(payload, subscriptionId, {
   redirectUrl: 'https://example.com/account',
 })
-// Send the customer to payment.checkoutUrl
+
+if (payment.checkoutUrl) {
+  // Mollie and the test provider: send the customer to the checkout page
+  return Response.redirect(payment.checkoutUrl, 303)
+}
+// Stripe: your payment page confirms the PaymentIntent with this secret and Stripe.js
+const clientSecret = await getStripeClientSecret(payload, payment.id)
+return Response.json({ clientSecret })
 ```
+
+Check first that the subscription belongs to the customer who asks. With the client secret, a
+browser can confirm the payment and read its amount.
 
 This works for a subscription that is `past_due` or `unpaid`. The payment method they use is
 saved, and the renewals charge it from then on. When the payment succeeds, the subscription is

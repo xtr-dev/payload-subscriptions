@@ -1,27 +1,102 @@
 # Renewals
 
-`runRenewals` charges every subscription whose period has ended. Run it on a schedule: every 15
-minutes is a good start.
+`runRenewals` charges every subscription whose period has ended, and retries the past due ones
+whose next attempt is due. Nothing calls it for you. Run it on a schedule: every 15 minutes is
+a good start.
 
 ```typescript
 import { runRenewals } from '@xtr-dev/payload-subscriptions'
 
 const result = await runRenewals(payload)
-// { renewed: [...], ended: [...], skipped: [...], failed: [...] }
+// { renewed: [...], retried: [...], ended: [...], skipped: [...], failed: [...] }
 ```
 
-Or use Payload's job queue. The plugin registers a task, `subscriptionRenewals`
-(`RENEWAL_TASK_SLUG`), and queues nothing by itself:
+Choose one of the two setups below. Use the job queue on a server that keeps running. Use a
+scheduled route on a serverless host, or with a Payload version older than 3.49.
+
+## Run renewals from the job queue
+
+The plugin registers a task, `subscriptionRenewals` (`RENEWAL_TASK_SLUG`), and queues nothing by
+itself. Payload queues a task on a cron when the task has a `schedule`, which needs Payload 3.49
+or later.
+
+1. Give the task a schedule. Add this function to `plugins`, after `subscriptionsPlugin`:
+
+   ```typescript
+   import type { Config } from 'payload'
+
+   import { RENEWAL_TASK_SLUG } from '@xtr-dev/payload-subscriptions'
+
+   // Queues the renewal task every 15 minutes on the queue `default`
+   const scheduleRenewals = (config: Config): Config => ({
+     ...config,
+     jobs: {
+       ...config.jobs,
+       tasks: (config.jobs?.tasks ?? []).map((task) =>
+         task.slug === RENEWAL_TASK_SLUG
+           ? { ...task, schedule: [{ cron: '*/15 * * * *', queue: 'default' }] }
+           : task,
+       ),
+     },
+   })
+   ```
+
+2. Run the queue `default` with `autoRun` in your config. On each tick, `autoRun` queues the
+   scheduled task when it is due and runs the jobs that are waiting:
+
+   ```typescript
+   export default buildConfig({
+     jobs: { autoRun: [{ cron: '* * * * *', queue: 'default' }] },
+     plugins: [
+       billingPlugin({ providers: [/* as before */] }),
+       subscriptionsPlugin({ productCollection: 'plans' }),
+       scheduleRenewals,
+     ],
+     // ...
+   })
+   ```
+
+3. Start Payload with its crons when the server starts. In Next.js, `autoRun` runs only once
+   Payload is loaded with `cron: true`, which otherwise happens at the first admin visit or API
+   call. Mailing has the `instrumentation.ts` file for this, see
+   [Start the job runner when the server starts](https://github.com/xtr-dev/payload-mailing/blob/main/docs/queue.md#start-the-job-runner-when-the-server-starts).
+
+A run of the task is a job in `payload-jobs`, with the counts `renewed`, `ended` and `failed` as
+its output. Payload deletes a job that completed, unless you set `jobs.deleteJobOnComplete:
+false`. The renewal of a subscription that failed has its error in `dunning.lastFailure`.
+
+## Run renewals from a scheduled route
+
+Call `runRenewals` from a route that your host's cron calls, such as Vercel Cron or a system
+cron with `curl`. The route checks a secret, so nobody else can start a run:
 
 ```typescript
-export default buildConfig({
-  jobs: {
-    autoRun: [{ cron: '*/15 * * * *', queue: 'default' }],
-    // Queue the task on a schedule of its own, or from your own cron:
-    // await payload.jobs.queue({ task: 'subscriptionRenewals', input: {} })
-  },
-})
+// src/app/cron/renewals/route.ts
+import config from '@payload-config'
+import { runRenewals } from '@xtr-dev/payload-subscriptions'
+import { getPayload } from 'payload'
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+    return new Response('Unauthorized', { status: 401 })
+  }
+  const payload = await getPayload({ config })
+  const result = await runRenewals(payload)
+  for (const { subscriptionId, error } of result.failed) {
+    payload.logger.error({ subscriptionId }, `Renewal failed: ${error}`)
+  }
+  return Response.json({
+    ended: result.ended.length,
+    failed: result.failed,
+    renewed: result.renewed.length,
+    retried: result.retried.length,
+  })
+}
 ```
+
+Call it every 15 minutes with the header `Authorization: Bearer <CRON_SECRET>`. Vercel Cron
+sends that header when the project has a `CRON_SECRET` environment variable.
 
 ## What a renewal does
 

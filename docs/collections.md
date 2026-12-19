@@ -78,10 +78,39 @@ See [Start a subscription](./subscriptions.md).
 |---|---|
 | `incomplete` | Created, the first payment is not paid yet |
 | `trialing` | In a trial |
-| `active` | The current period is paid |
-| `past_due` | A renewal failed and is being retried |
+| `active` | The current period is paid, or its renewal payment is pending: a direct debit that has not cleared, or a Stripe payment that waits for the customer to confirm it |
+| `past_due` | A renewal failed, or a trial ended without a payment, and the retries run |
 | `unpaid` | The retries ran out. No more charges |
 | `canceled` | Ended |
+
+### Status and access
+
+`getSubscriptionStatus` returns `entitled`, which is `true` when the status is `trialing`,
+`active` or `past_due`, and `false` for the other statuses. It reads the status alone. It does
+not look at the date, at a pending payment or at `cancelAtPeriodEnd`. This table is what
+`entitled` is in each case:
+
+| The subscription | `status` | `entitled` |
+|---|---|---|
+| The first payment is not paid yet | `incomplete` | `false` |
+| In a trial | `trialing` | `true` |
+| The current period is paid | `active` | `true` |
+| A renewal by direct debit has not cleared | `active`, with `dunning.invoice` set | `true` |
+| A Stripe renewal waits for the customer to confirm it | `active`, with `dunning.invoice` set | `true` |
+| That Stripe renewal was canceled by billing's `pendingPaymentExpiry` | `past_due` | `true` |
+| A renewal failed, and the retries run | `past_due` | `true` |
+| The trial ended, and the customer has not paid the first payment | `past_due` | `true` |
+| The retries ran out | `unpaid`, or `canceled` with `whenRetriesRunOut: 'canceled'` | `false` |
+| Canceled at the period end, and the period has not ended | `active`, with `cancelAtPeriodEnd` | `true` |
+| Canceled at the period end, and a renewal run passed the end | `canceled` | `false` |
+| Canceled now | `canceled` | `false` |
+
+The status changes only when a payment settles, when a function of the plugin is called, or when
+[`runRenewals`](./renewals.md) runs. A subscription whose `currentPeriodEnd` has passed keeps its
+status, and its `entitled`, until the next run.
+
+`entitled` is the plugin's rule. For a stricter one, read `status` and `dunning.invoice`. For
+example, refuse access while a renewal is pending or `past_due`.
 
 Only `metadata`, `customerInfo` and `billingAddress` can be changed by a write to the document.
 A write that changes any other field is refused with a 400 on that field, through the API and
@@ -102,16 +131,36 @@ subscriptions, and nobody can create, update or delete them through REST, GraphQ
 panel. Your own code writes through the Local API, which skips access by default. Pass `access`
 to change this:
 
+In this example, staff sign in through `users`, the admin collection, and customers through
+their own auth collection `customers`. Customers read their own subscriptions:
+
 ```typescript
-subscriptionsPlugin({
-  collections: {
-    subscriptions: {
-      // Customers read their own subscriptions
-      access: { read: ({ req }) => (req.user ? { customer: { equals: req.user.id } } : false) },
-    },
-  },
+import type { Access } from 'payload'
+
+const readSubscriptions: Access = ({ req }) => {
+  // Staff read every subscription
+  if (req.user?.collection === 'users') return true
+  // A customer reads the subscriptions whose `customer` is them
+  if (req.user?.collection === 'customers') return { customer: { equals: req.user.id } }
+  return false
+}
+
+export default buildConfig({
+  admin: { user: 'users' },
+  plugins: [
+    billingPlugin({ customerRelationSlug: 'customers', providers: [/* as before */] }),
+    subscriptionsPlugin({
+      customerCollection: 'customers',
+      collections: { subscriptions: { access: { read: readSubscriptions } } },
+    }),
+  ],
+  // ...
 })
 ```
+
+Check `req.user.collection` before you compare ids. Each auth collection counts its ids on its
+own, so a user of another auth collection can have the id of a customer. A filter on
+`req.user.id` alone gives that user the customer's subscriptions.
 
 What you set replaces the default of that operation. The fields the plugin keeps stay refused,
 whatever the access.
