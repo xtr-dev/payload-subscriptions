@@ -14,10 +14,11 @@ export const addSubscriptionFields = (
   collection: CollectionConfig,
   subscriptionsSlug: string,
   afterChange?: CollectionAfterChangeHook,
+  extraFields: Field[] = [],
 ): CollectionConfig => {
   const guard: CollectionBeforeValidateHook = ({ context, data, originalDoc }) => {
     if (data && !isPluginWrite(context)) {
-      for (const name of ['subscription', 'subscriptionPeriod']) {
+      for (const name of ['subscription', 'subscriptionPeriod', ...extraFields.map((field) => ('name' in field ? field.name : ''))]) {
         if (name in data && changed(originalDoc?.[name], data[name])) {
           throw refusal(`${name} is kept by the subscriptions plugin`, name)
         }
@@ -42,6 +43,7 @@ export const addSubscriptionFields = (
         { name: 'end', type: 'date' },
       ],
     },
+    ...extraFields,
   ]
   return {
     ...collection,
@@ -52,4 +54,15 @@ export const addSubscriptionFields = (
       beforeValidate: [guard, ...(collection.hooks?.beforeValidate ?? [])],
     },
   }
+}
+
+/**
+ * The field of an invoice that a renewal charge created: the `renewalSequence` of the renewal
+ * that claimed its period. A run that finishes the charge after a crash finds the invoice by
+ * it, and tells it apart from the invoice of a plan change for the same period.
+ */
+export const renewalInvoiceField: Field = {
+  name: 'subscriptionRenewal',
+  type: 'number',
+  admin: { position: 'sidebar', readOnly: true },
 }

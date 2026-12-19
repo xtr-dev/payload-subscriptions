@@ -158,6 +158,11 @@ export const changeSubscriptionPlan = async (payload: Payload, id: Ref, options:
   if (subscription.status !== 'active') {
     throw new SubscriptionError('wrong-status', `Only an active subscription can change its plan; this one is ${subscription.status}`)
   }
+  if (subscription.renewalCharge) {
+    // The renewal applies `pendingChange` from its step `plan`; a change in between would
+    // give the period another price than the one its end was calculated with.
+    throw new SubscriptionError('renewal-in-progress', `Subscription ${String(subscription.id)} is being renewed; try again`)
+  }
   if (idOf(subscription.pendingUpgrade?.invoice) !== null) {
     throw new SubscriptionError('change-in-progress', `Subscription ${String(subscription.id)} waits for the payment of an earlier change`)
   }

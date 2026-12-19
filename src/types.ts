@@ -1,4 +1,4 @@
-import type { SubscriptionStatus } from './collections/subscriptions.js'
+import type { RenewalChargeStep, SubscriptionStatus } from './collections/subscriptions.js'
 
 /** A relationship as Payload returns it: an id, or the document at depth 1 or more. */
 export type Ref = number | string | { id: number | string }
@@ -42,6 +42,10 @@ export interface Subscription {
   provider: string
   providerIds?: null | { customerId?: null | string; mandateId?: null | string }
   quantity: number
+  renewalCharge?: null | RenewalChargeStep
+  renewalChargeClaim?: null | number
+  renewalChargeInvoice?: null | string
+  renewalChargeLease?: null | string
   renewalSequence?: null | number
   status: SubscriptionStatus
   trialEnd?: null | string

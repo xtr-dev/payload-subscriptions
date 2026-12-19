@@ -104,12 +104,14 @@ For each `active` or `trialing` subscription whose `currentPeriodEnd` has passed
 
 1. A subscription with `cancelAtPeriodEnd` becomes `canceled`, with `endedAt` at the period
    end. Nothing is charged.
-2. A plan change that waits for the period end (`pendingChange`) takes effect. The new price's
+2. The next period begins: `currentPeriodStart` and `currentPeriodEnd` move on, and
+   `periodNumber` goes up by one. The same write opens the period's charge, see
+   [When a run stops partway](#when-a-run-stops-partway).
+3. A plan change that waits for the period end (`pendingChange`) takes effect. The new price's
    periods are counted from here.
-3. The next period begins: `currentPeriodStart` and `currentPeriodEnd` move on, and
-   `periodNumber` goes up by one.
 4. The plugin creates the invoice for the new period, with billing's next number and tax.
-5. It creates a payment that charges the saved payment method, without the customer.
+5. It creates a payment that charges the saved payment method, without the customer, and
+   closes the charge.
 
 What the payment does next decides the status:
 
@@ -125,9 +127,14 @@ it is paid. Its retries are described in [Failed payments and retries](./dunning
 ## The end of a trial
 
 When a trial ends, the subscription has no saved payment method yet. The renewal then creates
-a first payment, which the customer has to pay through its checkout page, and the subscription
-becomes `past_due` until they do. The `onPaymentFailed` hook gets the payment's checkout page
-as `actionUrl`.
+a first payment, which the customer has to pay, and the subscription becomes `past_due` until
+they do.
+
+With Mollie and the test provider, the `onPaymentFailed` hook gets the payment's checkout page
+as `actionUrl`. Stripe has no checkout page, so `actionUrl` is `null`. Send the customer a link
+to your own payment page instead, which confirms the payment with the client secret from
+billing's `getStripeClientSecret`. See
+[Failed payments and retries](./dunning.md) and [Providers](./providers.md#stripe).
 
 ## One renewal per period
 
@@ -137,7 +144,77 @@ the run that loses the claim lists the subscription in `skipped`.
 
 The claim is committed before the provider is asked to charge. A renewal that throws after it
 (the provider cannot be reached, billing refuses the invoice) leaves the subscription
-`past_due`, with the error in `dunning.lastFailure`, and lists it in `failed`.
+`past_due`, with the error in `dunning.lastFailure`, and lists it in `failed`. Its invoice is
+voided, so the retries do not charge it.
+
+## When a run stops partway
+
+A run can stop between the claim and the payment: the server restarts, the process is killed,
+or the database connection drops. The period has moved on by then, so the next runs would not
+renew the subscription again until that period ends. The claim therefore also opens the
+period's charge, and a later run finishes it.
+
+The open charge is in four fields of the subscription:
+
+| Field | |
+|---|---|
+| `renewalCharge` | The step the charge is at, or empty when no charge is open. See the table below |
+| `renewalChargeClaim` | The `renewalSequence` of the claim that opened the charge. The invoice of the charge has it as `subscriptionRenewal` |
+| `renewalChargeLease` | When the run that works on the charge started or took it over |
+| `renewalChargeInvoice` | The id of the invoice, once a payment for it is started |
+
+Only the plugin writes these fields. A run that finds a charge open for longer than 10 minutes
+takes it over and goes on from its step, whether or not the period has ended. Of two runs that
+try at the same moment, one takes it and the other lists the subscription in `skipped`. Until
+then, a run lists the subscription in `skipped` and does not start another renewal for it.
+
+| Step | Where the run stopped | What the next run does |
+|---|---|---|
+| `plan` | Before it applied the plan change that waited for the period end | Applies it, then goes on with `invoice` |
+| `invoice` | Before the payment was started. The invoice may exist | Uses the open invoice with this claim's `subscriptionRenewal`, or creates one. Then creates the payment |
+| `payment` | After it started the payment | Finishes with the stored payment. When no payment is stored, sets `unknown` |
+| `unknown` | A payment was started and no payment document was stored | Waits for you, see below |
+
+The step from `invoice` to `payment` is itself a claim, so each invoice gets at most one payment
+from the renewals. A run that was paused past its lease and wakes up afterwards finds that
+another run holds the charge, and stops without writing anything.
+
+While a charge is open, `changeSubscriptionPlan` throws `SubscriptionError` with the code
+`renewal-in-progress`. A subscription canceled at once before its invoice exists is not
+charged for the period, and its charge closes.
+
+### A charge with an unknown payment
+
+Billing calls the provider while it creates the payment document. When the run stops between
+that call and the insert, the payment may exist at the provider without a document. A webhook
+for it is ignored, and billing cannot look it up by anything the plugin stored. Starting a
+second payment could charge the customer twice, so the plugin does not start one.
+
+Such a charge stays at `renewalCharge: 'unknown'`. The subscription keeps its status and its
+period, and every run lists it in `failed` with an error that names the invoice. To find these
+subscriptions:
+
+```typescript
+const { docs } = await payload.find({
+  collection: 'subscriptions',
+  where: { renewalCharge: { equals: 'unknown' } },
+})
+```
+
+For each one, look up the payment of the invoice in the provider's dashboard:
+
+1. If the provider has a paid payment for it, set the invoice's status to `paid`. The next run
+   closes the charge.
+2. If the provider has no payment for it, set the invoice's status to `void`. The next run
+   creates another invoice for the period and charges it.
+
+A run looks at an unknown charge at most once every 10 minutes, so the change shows within 10
+minutes and one run. When a payment document for the invoice is stored after all, the next run
+that looks finishes the charge with it.
+
+A run that stops after it started the payment and before billing called the provider also ends
+at `unknown`, because the plugin cannot tell the two cases apart. The provider then has no
+payment, and step 2 applies.
 
 ## Missed periods
 

@@ -4,7 +4,7 @@ import { getBillingCollections } from '@xtr-dev/payload-billing'
 
 import type { ResolvedConfig, SubscriptionsPluginConfig } from './config.js'
 
-import { addSubscriptionFields } from './collections/billingFields.js'
+import { addSubscriptionFields, renewalInvoiceField } from './collections/billingFields.js'
 import { createPricesCollection } from './collections/prices.js'
 import { createSubscriptionsCollection } from './collections/subscriptions.js'
 import { collectionOption } from './config.js'
@@ -52,7 +52,7 @@ export const subscriptionsPlugin =
         collection.slug === billing.payments
           ? addSubscriptionFields(collection, resolved.subscriptions.slug, onPaymentChange)
           : collection.slug === billing.invoices
-            ? addSubscriptionFields(collection, resolved.subscriptions.slug)
+            ? addSubscriptionFields(collection, resolved.subscriptions.slug, undefined, [renewalInvoiceField])
             : collection,
       ),
       createPricesCollection(resolved),

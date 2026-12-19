@@ -11,6 +11,15 @@ const SUBSCRIPTION_STATUSES = ['incomplete', 'trialing', 'active', 'past_due', '
 
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 
+/**
+ * The steps of a renewal charge, in order: `plan` applies a plan change that waits for the
+ * period end, `invoice` creates the invoice, `payment` has started the payment, and
+ * `unknown` means a payment was started and its outcome cannot be read from the database.
+ */
+export const RENEWAL_CHARGE_STEPS = ['plan', 'invoice', 'payment', 'unknown'] as const
+
+export type RenewalChargeStep = (typeof RENEWAL_CHARGE_STEPS)[number]
+
 /** Fields anyone with write access may change. Every other field is the plugin's. */
 const HOST_FIELDS = new Set(['billingAddress', 'customerInfo', 'metadata'])
 
@@ -122,6 +131,23 @@ export const createSubscriptionsCollection = (config: ResolvedConfig, afterChang
       admin: { description: 'Raised by every renewal and plan change, so that two cannot run at once' },
       defaultValue: 0,
     },
+    // The charge of a period that a renewal claimed and has not finished, so that a run after a
+    // crash finishes it. Top-level plain fields, because claimUpdate tests and writes them in one
+    // statement. See docs/renewals.md.
+    {
+      name: 'renewalCharge',
+      type: 'select',
+      admin: { description: 'The step of a renewal charge that has not finished. Empty when none is open' },
+      index: true,
+      options: RENEWAL_CHARGE_STEPS.map((value) => ({ label: value, value })),
+    },
+    { name: 'renewalChargeClaim', type: 'number', admin: { description: 'The renewalSequence of the renewal that started the charge' } },
+    {
+      name: 'renewalChargeLease',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayAndTime' }, description: 'When the run that works on the charge took it over' },
+    },
+    { name: 'renewalChargeInvoice', type: 'text', admin: { description: 'The id of the invoice the charge pays, once a payment for it is started' } },
     { name: 'providerIds', type: 'json', admin: { description: 'The customer and mandate or payment method at the provider' } },
     { name: 'metadata', type: 'json' },
   ]

@@ -21,7 +21,14 @@ export interface Failure {
  * retry schedule, and `past_due`; or, when the schedule has run out, the status of
  * `whenRetriesRunOut` and the invoice `uncollectible`. Tells the host after the commit.
  */
-export const recordFailure = async (payload: Payload, subscription: Subscription, failure: Failure, req?: PayloadRequest): Promise<void> => {
+export const recordFailure = async (
+  payload: Payload,
+  subscription: Subscription,
+  failure: Failure,
+  req?: PayloadRequest,
+  /** More fields of the subscription to write in the same update. */
+  alsoSet: Record<string, unknown> = {},
+): Promise<void> => {
   const runtime = runtimeOf(payload)
   const attempts = (subscription.dunning?.attempts ?? 0) + 1
   const firstFailedAt = subscription.dunning?.firstFailedAt ? new Date(subscription.dunning.firstFailedAt) : failure.at
@@ -43,6 +50,7 @@ export const recordFailure = async (payload: Payload, subscription: Subscription
         nextAttemptAt: nextAttemptAt?.toISOString() ?? null,
       },
       ...(status === 'canceled' ? { endedAt: new Date().toISOString() } : {}),
+      ...alsoSet,
       status,
     } as never,
     overrideAccess: true,
