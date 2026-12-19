@@ -14,8 +14,6 @@ customer pays the first period and agrees to later charges. The plugin then char
 period with the saved payment method, through billing's test provider, Mollie or Stripe. Every
 charge is a billing payment with a billing invoice, with billing's invoice numbers and tax.
 
-The package is not published yet.
-
 ## Contents
 
 - [Quick start](#quick-start)

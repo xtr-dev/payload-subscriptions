@@ -1,6 +1,6 @@
 # Design: subscriptions and recurring billing
 
-Status: proposal. Nothing in this page is built yet. The package is not published. The choices marked **Decision** are open
+Status: proposal. Nothing in this page is built yet. The choices marked **Decision** are open
 and wait for the owner. Each lists the options and a recommendation. Until they are made, the
 rest of the page assumes the recommended option.
 

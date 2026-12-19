@@ -19,8 +19,8 @@ the Payload instance first. They check no user: call them after your own access 
 | `changeSubscriptionPlan` | `payload`, `id`, `{ price, quantity?, at?, now?, redirectUrl?, req? }` | `{ applied, at, checkoutUrl, invoice, payment, proration, subscription }`. See [Plan changes and cancellation](./managing.md) | `SubscriptionError` `not-found`, `wrong-status`, `price-inactive`, `price-mismatch`, `change-in-progress`, `renewal-in-progress` |
 | `cancelSubscription` | `payload`, `id`, `{ at?, req? }`. `at` is `'periodEnd'` by default, or `'now'` | The subscription | `SubscriptionError` `not-found`, `wrong-status`, `renewal-in-progress` |
 | `resumeSubscription` | `payload`, `id`, `{ req? }` | The subscription | `SubscriptionError` `not-found`, `wrong-status`, `renewal-in-progress` |
-| `getSubscriptionStatus` | `payload`, `id`, `{ req? }` | `{ status, entitled, currentPeriodEnd, cancelAtPeriodEnd }` | `SubscriptionError` `not-found` |
-| `payOpenInvoice` | `payload`, `id`, `{ redirectUrl?, req? }` | The billing payment. Send the customer to its `checkoutUrl` | `SubscriptionError` `not-found`, `wrong-status` |
+| `getSubscriptionStatus` | `payload`, `id`, `{ req? }` | `{ status, entitled, currentPeriodEnd, cancelAtPeriodEnd }`. `entitled` is `true` for `trialing`, `active` and `past_due`, see [Status and access](./collections.md#status-and-access) | `SubscriptionError` `not-found` |
+| `payOpenInvoice` | `payload`, `id`, `{ redirectUrl?, req? }` | The billing payment. With Mollie and the test provider, send the customer to its `checkoutUrl`. A Stripe payment has none: confirm it with the client secret of billing's `getStripeClientSecret`. See [Replace a failed payment method](./managing.md#replace-a-failed-payment-method) | `SubscriptionError` `not-found`, `wrong-status` |
 | `prorate` | `{ from, to, period, currency, at?, unit?, timeZone?, rounding?, locale? }` | `Proration`. See [Proration](./proration.md) | `ProrationError` |
 | `periodEnd` | `anchor`, `{ interval, intervalCount }`, `n`, `timeZone?` | The end of the `n`th period counted from `anchor`, as a `Date`. `timeZone` is `'UTC'` by default | Nothing |
 
