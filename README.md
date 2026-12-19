@@ -80,7 +80,7 @@ pnpm add @xtr-dev/payload-subscriptions @xtr-dev/payload-billing
 | | |
 |---|---|
 | Payload | `^3.37.0` |
-| `@xtr-dev/payload-billing` | The first release after 0.19.0, which saves payment methods |
+| `@xtr-dev/payload-billing` | `>=0.20.0 <1` |
 | Node.js | `^22.23.5`, `^24.22.3` or `>=26.13.1` |
 | Database | SQLite, Postgres or MongoDB |
 

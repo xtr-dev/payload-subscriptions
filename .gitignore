@@ -33,5 +33,3 @@ npm-debug.log*
 *.sqlite-shm
 *.sqlite-wal
 
-# The packed billing build that the tests use until billing releases it, see CONTRIBUTING.md
-!/vendor/*.tgz
