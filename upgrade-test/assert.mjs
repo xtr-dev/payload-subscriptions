@@ -42,6 +42,9 @@ export default async ({ payload, run, state }) => {
 
   // The build renews the period the old version started, through the payment method the
   // old version saved, on the Kiln price.
+  // A subscription of the old version has no open renewal charge.
+  assert.equal(current.renewalCharge ?? null, null)
+
   const before = await invoicesOf(payload, subscription)
   const result = await runRenewals(payload, { now: DATES.secondRenewal })
   assert.ok(result.renewed.map(String).includes(String(subscription)), `not renewed: ${JSON.stringify(result)}`)
@@ -54,5 +57,8 @@ export default async ({ payload, run, state }) => {
   const invoice = after.at(-1)
   assert.equal(invoice.status, 'paid')
   assert.equal(invoice.subtotal, 3000)
+  // The renewal closed its charge, and its invoice carries the claim it was created for.
+  assert.equal(renewed.renewalCharge ?? null, null)
+  assert.equal(invoice.subscriptionRenewal, renewed.renewalSequence)
   state.invoiceCount = after.length
 }
