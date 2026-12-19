@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/xtr-dev/payload-subscriptions/compare/v0.1.1...v0.2.0) - 2026-12-19
+
+### Fixes
+- **renewals:** finish a renewal charge that a stopped run left open ([#16](https://github.com/xtr-dev/payload-subscriptions/issues/16)) ([844b058](https://github.com/xtr-dev/payload-subscriptions/commit/844b05867c64bc3551046362a1aaf4ea449df202))
+
+### Other
+- **collections:** list the renewal charge fields, pendingUpgrade and subscriptionRenewal ([#17](https://github.com/xtr-dev/payload-subscriptions/issues/17)) ([6afae6d](https://github.com/xtr-dev/payload-subscriptions/commit/6afae6d313379d1c5fb6fc263ffd818a3f494415))
+- fix findings from the third docs review ([#15](https://github.com/xtr-dev/payload-subscriptions/issues/15)) ([1407320](https://github.com/xtr-dev/payload-subscriptions/commit/14073202f07fd5993de9b5098d0f5cf60083d9d1))
+
 ## [0.1.1](https://github.com/xtr-dev/payload-subscriptions/compare/v0.1.0...v0.1.1) - 2026-12-19
 
 ### Other

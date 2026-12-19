@@ -3,6 +3,45 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.2.0",
+      "date": "2026-12-19",
+      "commit": "6afae6d",
+      "breaking": false,
+      "groups": {
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": "renewals",
+            "description": "finish a renewal charge that a stopped run left open (#16)",
+            "commit": "844b058",
+            "hash": "844b05867c64bc3551046362a1aaf4ea449df202",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": "collections",
+            "description": "list the renewal charge fields, pendingUpgrade and subscriptionRenewal (#17)",
+            "commit": "6afae6d",
+            "hash": "6afae6d313379d1c5fb6fc263ffd818a3f494415",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "fix findings from the third docs review (#15)",
+            "commit": "1407320",
+            "hash": "14073202f07fd5993de9b5098d0f5cf60083d9d1",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.1.1",
       "date": "2026-12-19",
       "commit": "b44872b",
