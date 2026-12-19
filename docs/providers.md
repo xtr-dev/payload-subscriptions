@@ -38,6 +38,11 @@ Direct Debit.
   page to confirm it with the client secret. With billing's `pendingPaymentExpiry` option, a
   payment nobody confirms is canceled after a day. The subscription then becomes `past_due`
   and its retries start.
+- The same holds for an upgrade that the bank wants confirmed, and for the first payment at the
+  end of a trial. `result.checkoutUrl` of `changeSubscriptionPlan` and `actionUrl` of
+  `onPaymentFailed` are `null`. Confirm the payment on your own page with the client secret.
+  See [An upgrade now](./managing.md#an-upgrade-now) and
+  [Without a saved payment method](./dunning.md#without-a-saved-payment-method).
 
 Stripe needs the provider's `webhookSecret` for the webhook.
 
