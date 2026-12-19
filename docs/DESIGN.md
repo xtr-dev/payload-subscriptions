@@ -42,7 +42,7 @@ when the subscription changes.
 ## Where it lives
 
 Decided by the owner: a companion package, `@xtr-dev/payload-subscriptions`, in its own
-repository. It depends on `@xtr-dev/payload-billing` through a peer range (`>=0.18`) and uses
+repository. It depends on `@xtr-dev/payload-billing` through a peer range (`>=0.20.0 <1`) and uses
 billing's payments, invoices, refunds, providers and `@xtr-dev/payload-tx`.
 
 Billing keeps its positioning: one-off payments and invoices. Its README keeps "does not do
@@ -405,9 +405,8 @@ state) are refused when sent through the API, as `payment.status` is today.
 ## Phases
 
 Each phase is one pull request with failing tests first, on all databases, the oldest Payload
-and the upgrade test. Billing pull requests are marked "billing"; they are merged in billing
-and not released until the owner says so. This package builds against a packed tarball of
-billing's main branch until then.
+and the upgrade test. Billing pull requests are marked "billing". They are merged in billing and released when the
+owner says so. This package raises its billing range to that release.
 
 0. Repository set-up like `payload-permissions`: package, build, lint, knip, tests on SQLite,
    Postgres and MongoDB, the oldest Payload, the packed-exports check, release with dry run. The

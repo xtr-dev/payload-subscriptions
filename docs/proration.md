@@ -38,8 +38,7 @@ Show `credit` and `amountDue` before the member pays. The period end does not ch
 | `remaining`, `total`, `unit` | The time the calculation used |
 
 Each line carries the `taxRate` or `taxCategory` of its own price. Billing calculates the tax
-from them. Billing invoices that accept a negative credit line are planned and not released
-yet.
+from them.
 
 ## How it counts time
 
