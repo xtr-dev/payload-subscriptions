@@ -1,5 +1,135 @@
 {
   "$schema": "https://unpkg.com/@xtr-dev/changelog/schema/versions.schema.json",
   "schemaVersion": 2,
-  "versions": []
+  "versions": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-19",
+      "commit": "ef43132",
+      "breaking": false,
+      "groups": {
+        "features": [
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "require @xtr-dev/payload-billing 0.20 (#12)",
+            "commit": "ef43132",
+            "hash": "ef43132c424ce5429cc61285bd98bcf72d486df9",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "documentation for the first release, reviewed against DOCS-STYLE.md (#11)",
+            "commit": "dedc6b2",
+            "hash": "dedc6b2f7fe73fd0bbdf5be1336c9900c235ebc9",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "subscriptions on Mollie and Stripe (#10)",
+            "commit": "b0b4275",
+            "hash": "b0b427593ca45e59cad6990c2bceff0c7e5602af",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "plan changes with an upgrade paying the difference, cancellation and status (#9)",
+            "commit": "bde0c81",
+            "hash": "bde0c81a6e68de4133ef230837300c8dada77bcb",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "dunning: retries on a schedule, unpaid or canceled when they run out, and hooks for the host (#8)",
+            "commit": "18e0ff0",
+            "hash": "18e0ff08c1292591e46949bebb0f03ac647e59c6",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "runRenewals and its job task: each ended period charged once through the saved payment method (#7)",
+            "commit": "e3a534b",
+            "hash": "e3a534b2fa632de3fee30974731b59819f7b2351",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "createSubscription, the first invoice and payment, and periods counted from an anchor (#6)",
+            "commit": "5dd6114",
+            "hash": "5dd6114075ca8523625a26a8abe4904865202608",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "prices and subscriptions collections, with fields on billing's payments and invoices (#4)",
+            "commit": "7b92c98",
+            "hash": "7b92c98985c0c6ca2e699d89e75126ffd9a68138",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "feat",
+            "scope": null,
+            "description": "prorate, the calculation for a plan change within a period (#3)",
+            "commit": "f26b1d7",
+            "hash": "f26b1d7212dca7e7fedb55c14642fd572c0c8880",
+            "breaking": false,
+            "notes": []
+          }
+        ],
+        "other": [
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "link the shared documentation style rule (#5)",
+            "commit": "9e284f8",
+            "hash": "9e284f8207b4a798dcb0b4c408e257d12ec29750",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "chore",
+            "scope": null,
+            "description": "repository set-up (#2)",
+            "commit": "f154e98",
+            "hash": "f154e98f92f9c924808d69c0256d564b57a077f4",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "docs",
+            "scope": null,
+            "description": "design of subscriptions on top of billing (#1)",
+            "commit": "0b350c6",
+            "hash": "0b350c602ed4793ef5f3bf02b71b3fcbae31cdd9",
+            "breaking": false,
+            "notes": []
+          },
+          {
+            "type": "chore",
+            "scope": null,
+            "description": "licence, workflows for pull requests and Dependabot",
+            "commit": "a36be93",
+            "hash": "a36be9304938722ec4dbb2268eec8e24b36dcfeb",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    }
+  ]
 }
