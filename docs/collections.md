@@ -1,7 +1,7 @@
 # Prices and subscriptions
 
-The plugin adds two collections, `prices` and `subscriptions`, and two fields to billing's
-payments and invoices.
+The plugin adds two collections, `prices` and `subscriptions`, and fields to billing's payments
+and invoices.
 
 ```typescript
 import { billingPlugin, testProvider } from '@xtr-dev/payload-billing'
@@ -68,9 +68,14 @@ See [Start a subscription](./subscriptions.md).
 | `trialEnd` | When the trial ends |
 | `billingAnchor`, `periodNumber` | Where the periods are counted from, and which period is the current one |
 | `cancelAtPeriodEnd`, `canceledAt`, `endedAt` | Cancellation |
-| `pendingChange` | A plan change that takes effect at the end of the period |
+| `pendingChange` | A plan change that takes effect at the end of the period: `price` and `quantity`. See [A downgrade](./managing.md#a-downgrade) |
+| `pendingUpgrade` | A plan change that takes effect when its invoice is paid: `price`, `quantity` and `invoice`. See [An upgrade now](./managing.md#an-upgrade-now) |
 | `dunning` | Retries of a failed renewal |
 | `renewalSequence` | Raised by every renewal and plan change |
+| `renewalCharge` | Optional select: `plan`, `invoice`, `payment` or `unknown`. The step of a renewal charge that has not finished, empty when none is open. See [When a run stops partway](./renewals.md#when-a-run-stops-partway) |
+| `renewalChargeClaim` | Optional number. The `renewalSequence` of the renewal that opened the charge |
+| `renewalChargeLease` | Optional date. When the run that works on the charge started or took it over |
+| `renewalChargeInvoice` | Optional text. The id of the invoice the charge pays, once a payment for it is started |
 | `providerIds` | The customer and mandate or payment method at the provider |
 | `metadata` | Yours |
 
@@ -123,6 +128,12 @@ Payments and invoices get `subscription`, the subscription they belong to, and
 `subscriptionPeriod`, with the `start` and `end` of the period they are for. Only the plugin
 writes them. A payment that points at a subscription moves that subscription when it succeeds,
 so a write that sets the field otherwise is refused with a 400.
+
+Invoices also get `subscriptionRenewal`, a number: the `renewalSequence` of the renewal that
+created the invoice. It is empty on other invoices, such as the first one and that of a plan
+change. A run that finishes a stopped renewal finds the invoice by it, see
+[When a run stops partway](./renewals.md#when-a-run-stops-partway). Only the plugin writes it,
+and a write that changes it is refused with a 400.
 
 ## Access
 
