@@ -108,7 +108,7 @@ plugin's own collections and fields need a migration as well.
 - [Plan changes and cancellation](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/managing.md)
 - [Proration](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/proration.md)
 - [Reference](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/reference.md): every export
-- [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), for maintainers
+- [Design](https://github.com/xtr-dev/payload-subscriptions/blob/main/docs/DESIGN.md), the proposal written before the plugin was built, for maintainers
 
 ## Development
 

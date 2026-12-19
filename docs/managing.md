@@ -37,9 +37,28 @@ The subscription moves to the new plan when that payment succeeds. The period en
 same. When the payment fails, nothing changes and the invoice is voided.
 
 `result.applied` tells you whether the subscription is on the new plan now. When the bank asks
-the customer to confirm, `applied` is `false` and `result.checkoutUrl` is where they do that.
-The plan changes once they have. Until then, the subscription takes no other change: a second
-call is refused with `change-in-progress`.
+the customer to confirm, `applied` is `false` and `result.payment` is still `pending`. Where the
+customer confirms depends on the provider:
+
+```typescript
+import { getStripeClientSecret } from '@xtr-dev/payload-billing/stripe'
+import { changeSubscriptionPlan } from '@xtr-dev/payload-subscriptions'
+
+const result = await changeSubscriptionPlan(payload, subscriptionId, { price: newPriceId, at: 'now' })
+
+if (!result.applied && result.payment?.status === 'pending') {
+  if (result.checkoutUrl) {
+    // Mollie and the test provider: send the customer to the checkout page
+    return Response.redirect(result.checkoutUrl, 303)
+  }
+  // Stripe has no checkout page: your payment page confirms the PaymentIntent with Stripe.js
+  const clientSecret = await getStripeClientSecret(payload, result.payment.id)
+  return Response.json({ clientSecret })
+}
+```
+
+The plan changes once the customer has confirmed. Until then, the subscription takes no other
+change: a second call is refused with `change-in-progress`.
 
 ### A downgrade
 
@@ -113,8 +132,8 @@ This works for a subscription that is `past_due` or `unpaid`. The payment method
 saved, and the renewals charge it from then on. When the payment succeeds, the subscription is
 `active` again.
 
-Replacing the payment method of a subscription that is paid up comes with the Mollie and
-Stripe support.
+Replacing the payment method of a subscription that is paid up is not supported. The plugin
+has no function for it, with any provider.
 
 ## Errors
 

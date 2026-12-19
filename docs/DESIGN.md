@@ -1,8 +1,26 @@
 # Design: subscriptions and recurring billing
 
-Status: proposal. Nothing in this page is built yet. The choices marked **Decision** are open
-and wait for the owner. Each lists the options and a recommendation. Until they are made, the
-rest of the page assumes the recommended option.
+> [!IMPORTANT]
+> This page is the proposal written on 18 December 2026, before the plugin was built. It is kept
+> for maintainers and is not updated. It does not describe version 0.1.1 or later. For what the
+> plugin does, read the [README](https://github.com/xtr-dev/payload-subscriptions/blob/main/README.md),
+> [Renewals](./renewals.md) and the [reference](./reference.md).
+
+What shipped differently from this proposal:
+
+- There is no `updatePaymentMethod`. A customer replaces a payment method that failed by paying
+  the open invoice with `payOpenInvoice`. Replacing the payment method of a subscription that is
+  paid up is not supported.
+- There is no stored `creditBalance`. A downgrade now returns the unused credit in
+  `result.proration.creditLeft`, and refunding or keeping it is up to the host.
+- The renewal claim does not share a transaction with the invoice. `runRenewals` raises
+  `renewalSequence` and moves the period in one atomic update, which is committed on its own
+  before the invoice and payment are created. See [Renewals](./renewals.md).
+- `getSubscriptionStatus` returns `entitled`, `status`, `currentPeriodEnd` and
+  `cancelAtPeriodEnd`. It does not return the pending change or the next charge.
+
+The rest of the page is the proposal as it was written. The choices marked **Decision** were
+open when it was written, and each lists the options and a recommendation.
 
 ## Why
 

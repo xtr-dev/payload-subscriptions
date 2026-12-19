@@ -41,10 +41,17 @@ that.
 
 ## Without a saved payment method
 
-At the end of a trial there is no saved payment method. The customer has to pay the first
-payment through its checkout page. This counts as the first failure: the schedule then
-reminds the host through `onPaymentFailed`, with the checkout page as `actionUrl`, and the
-subscription is `unpaid` when the customer has not paid by the end of it.
+At the end of a trial there is no saved payment method, so the customer has to pay the first
+payment themselves. This counts as the first failure: the schedule then reminds the host
+through `onPaymentFailed`, and the subscription is `unpaid` when the customer has not paid by
+the end of it.
+
+With Mollie and the test provider, `actionUrl` is the payment's checkout page. Stripe has no
+checkout page, so `actionUrl` is `null`. Send the customer a link to your own payment page
+instead, with the payment's id in it. That page checks that the payment belongs to the customer
+who opens it, gets the client secret with billing's `getStripeClientSecret(payload, paymentId)`
+and confirms the payment with Stripe.js, as for the first payment (see
+[Providers](./providers.md#stripe)).
 
 ## Hooks
 
@@ -54,7 +61,8 @@ Pass `hooks` to be told about changes, for example to send an email:
 subscriptionsPlugin({
   hooks: {
     onPaymentFailed: async ({ subscription, payment, nextAttemptAt, actionUrl }) => {
-      // Tell the customer. actionUrl is where they can pay, when there is one
+      // Tell the customer. actionUrl is the checkout page, or null when there is none, as
+      // with Stripe. For a pending Stripe payment, link to your own payment page for payment.id
     },
     onRenewal: async ({ subscription, invoice, payment }) => {
       // A period after the first was paid
