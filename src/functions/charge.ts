@@ -79,15 +79,13 @@ export interface Charge {
 }
 
 /**
- * Creates the invoice for a period of a subscription, with billing's numbering and tax, and a
- * payment for it at the subscription's provider: a first payment that saves the payment
- * method, or a renewal that charges the saved one. When the payment cannot be created, the
- * invoice is voided, so its number stays in the series and nothing is left open.
+ * Creates the open invoice for a period of a subscription, with billing's numbering and tax.
+ * `renewal` is the `renewalSequence` of the renewal the invoice is for, stored as the
+ * invoice's `subscriptionRenewal`.
  */
-export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<Charge> => {
+export const createPeriodInvoice = async (payload: Payload, args: ChargeArgs & { renewal?: number }): Promise<Charge['invoice']> => {
   const runtime = runtimeOf(payload)
   const { period, price, quantity, req, subscription } = args
-  const link = { subscription: subscription.id, subscriptionPeriod: { end: period.end.toISOString(), start: period.start.toISOString() } }
   const items = args.items ?? [
     {
       description: `${price.name}, ${describePeriod(period.start, period.end, runtime.timeZone)}`,
@@ -98,11 +96,10 @@ export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<
     },
   ]
   const customer = idOf(subscription.customer)
-  const invoice = (await payload.create({
+  return (await payload.create({
     collection: runtime.invoices,
     context: asPlugin(),
     data: {
-      ...link,
       billingAddress: subscription.billingAddress ?? undefined,
       currency: price.currency,
       ...(customer !== null ? { customer } : {}),
@@ -110,11 +107,25 @@ export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<
       items,
       pricesIncludeTax: price.pricesIncludeTax === true,
       status: 'open',
+      subscription: subscription.id,
+      ...(args.renewal !== undefined ? { subscriptionRenewal: args.renewal } : {}),
+      subscriptionPeriod: { end: period.end.toISOString(), start: period.start.toISOString() },
     } as never,
     overrideAccess: true,
     req,
   })) as unknown as Charge['invoice']
+}
 
+/**
+ * Creates the invoice for a period of a subscription and a payment for it at the
+ * subscription's provider: a first payment that saves the payment method, or a renewal that
+ * charges the saved one. When the payment cannot be created, the invoice is voided, so its
+ * number stays in the series and nothing is left open.
+ */
+export const chargePeriod = async (payload: Payload, args: ChargeArgs): Promise<Charge> => {
+  const runtime = runtimeOf(payload)
+  const { period, price, req, subscription } = args
+  const invoice = await createPeriodInvoice(payload, args)
   try {
     const payment = await createPeriodPayment(payload, { invoice, mode: args.mode, period, price, redirectUrl: args.redirectUrl, req, subscription })
     return { invoice, payment }
