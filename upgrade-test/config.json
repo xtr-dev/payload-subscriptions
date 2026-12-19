@@ -1,0 +1,5 @@
+{
+  "adapters": ["sqlite", "postgres", "mongodb"],
+  "from": ["latest"],
+  "hostDependencies": { "@xtr-dev/payload-billing": "^0.20.0" }
+}
