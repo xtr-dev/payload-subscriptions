@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0](https://github.com/xtr-dev/payload-subscriptions/compare/v0.2.0...v0.3.0) - 2026-12-27
+
+### Fixes
+- report every status change, pass payload and req to hooks, close failed first payments ([#19](https://github.com/xtr-dev/payload-subscriptions/issues/19)) ([48a329c](https://github.com/xtr-dev/payload-subscriptions/commit/48a329c599058143030f399ba8ddf237c7eeed8f))
+
 ## [0.2.0](https://github.com/xtr-dev/payload-subscriptions/compare/v0.1.1...v0.2.0) - 2026-12-19
 
 ### Fixes

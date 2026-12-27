@@ -6,7 +6,7 @@ Until 1.0, minor versions (0.x) can contain breaking changes.
 
 A schema change needs a migration on Postgres and SQLite: run `payload migrate:create`, review the file, then `payload migrate`. In development with schema push, Payload applies the change on the next start. MongoDB needs nothing unless an entry says so.
 
-## Unreleased
+## 0.3.0
 
 ### onStatusChange also fires when a renewal run ends a subscription
 

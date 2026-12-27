@@ -3,6 +3,25 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-27",
+      "commit": "48a329c",
+      "breaking": false,
+      "groups": {
+        "fixes": [
+          {
+            "type": "fix",
+            "scope": null,
+            "description": "report every status change, pass payload and req to hooks, close failed first payments (#19)",
+            "commit": "48a329c",
+            "hash": "48a329c599058143030f399ba8ddf237c7eeed8f",
+            "breaking": false,
+            "notes": []
+          }
+        ]
+      }
+    },
+    {
       "version": "0.2.0",
       "date": "2026-12-19",
       "commit": "6afae6d",
