@@ -25,8 +25,24 @@ const { subscription, checkoutUrl } = await createSubscription(payload, {
    customer to agree to later charges, and saves their payment method.
 4. When the payment succeeds, the subscription becomes `active`. The saved payment method is
    stored in `providerIds`, and the invoice is paid.
-5. When the payment fails or is canceled, the subscription becomes `canceled`. Start a new one
-   to try again.
+5. When the payment fails or is canceled, the subscription becomes `canceled` and its first
+   invoice becomes `void`. Start a new one to try again.
+
+### A payment that succeeds after the subscription ended
+
+A customer can still have the checkout page open when the subscription ends, because the
+first payment failed or because you canceled the subscription. When a payment of a `canceled`
+subscription succeeds after that, the subscription stays `canceled` and the plugin refunds the
+payment in full with billing's `refundPayment`. The same holds for the open invoice of a past
+due subscription that you canceled, and for the payment of a plan change.
+
+The refund starts after the payment's new status is committed. It uses the idempotency key
+`subscription-late-payment-<payment id>`, so a webhook that arrives twice refunds once. A
+void invoice stays `void`; billing records the payment on it in `payment` and `paidAt`.
+
+A refund that fails is logged as an error, and you refund the payment by hand. With Stripe it
+always fails, because billing cannot refund through Stripe: refund the payment in Stripe's
+dashboard.
 
 The provider must support saved payment methods: the test provider, Mollie or Stripe. With
 Stripe there is no `checkoutUrl`; see [Providers](./providers.md).

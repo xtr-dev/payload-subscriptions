@@ -52,8 +52,10 @@ export const reportPlanChange = async (
 ) => {
   const { onPlanChange } = runtimeOf(payload).hooks
   if (onPlanChange) {
-    await afterCommit(payload, req, 'onPlanChange', () =>
+    await afterCommit(payload, req, 'onPlanChange', (hostReq) =>
       onPlanChange({
+        payload,
+        req: hostReq,
         at: new Date(),
         from: { price: idOf(from.price)!, quantity: from.quantity },
         subscription,
