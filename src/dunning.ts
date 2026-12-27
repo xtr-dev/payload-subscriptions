@@ -69,8 +69,8 @@ export const recordFailure = async (
   const { onPaymentFailed } = runtime.hooks
   if (onPaymentFailed && failure.payment) {
     const payment = failure.payment
-    await afterCommit(payload, req, 'onPaymentFailed', () =>
-      onPaymentFailed({ actionUrl: payment.checkoutUrl ?? null, nextAttemptAt, payment, subscription: updated }),
+    await afterCommit(payload, req, 'onPaymentFailed', (hostReq) =>
+      onPaymentFailed({ payload, req: hostReq, actionUrl: payment.checkoutUrl ?? null, nextAttemptAt, payment, subscription: updated }),
     )
   }
 }

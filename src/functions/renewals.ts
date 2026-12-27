@@ -13,6 +13,7 @@ import { recordFailure } from '../dunning.js'
 import type { Charge } from './charge.js'
 
 import { createPeriodInvoice, createPeriodPayment } from './charge.js'
+import { reportStatusChange } from '../events.js'
 import { reportPlanChange } from './manage.js'
 import { readPrice } from './read.js'
 
@@ -152,7 +153,14 @@ const renew = async (payload: Payload, subscription: Subscription, now: Date): P
       onlyIf: { renewalCharge: null, renewalSequence: sequence },
       set: { endedAt: currentEnd, renewalSequence: sequence + 1, status: 'canceled' },
     })
-    return claimed ? 'ended' : 'skipped'
+    if (!claimed) {
+      return 'skipped'
+    }
+    // The claim writes to the database directly and runs no collection hooks, so the status
+    // change is reported here. Only the run that won the claim gets this far: once per change.
+    const ended = (await payload.findByID({ id: subscription.id, collection: runtime.subscriptions, depth: 0, overrideAccess: true })) as unknown as Subscription
+    await reportStatusChange(payload, ended, subscription.status)
+    return 'ended'
   }
 
   // The next period, with the price that applies to it: a plan change waiting for the end of

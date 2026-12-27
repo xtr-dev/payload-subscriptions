@@ -37,6 +37,7 @@ the Payload instance first. They check no user: call them after your own access 
 |---|---|
 | `SubscriptionsPluginConfig` | The options of `subscriptionsPlugin` |
 | `SubscriptionHooks` | `onStatusChange`, `onRenewal`, `onPaymentFailed`, `onPlanChange`. See [Failed payments and retries](./dunning.md#hooks) |
+| `SubscriptionHookContext` | `{ payload, req? }`, the arguments every hook gets besides its own. See [Hooks](./dunning.md#hooks) |
 | `CollectionOption`, `CollectionAccess` | The `collections.prices` and `collections.subscriptions` options |
 | `Subscription`, `Price`, `BillingPayment` | The documents as the functions return them |
 | `SubscriptionStatus` | `'incomplete'`, `'trialing'`, `'active'`, `'past_due'`, `'unpaid'` or `'canceled'` |

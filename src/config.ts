@@ -1,4 +1,4 @@
-import type { CollectionConfig, CollectionSlug } from 'payload'
+import type { CollectionConfig, CollectionSlug, Payload, PayloadRequest } from 'payload'
 
 /** Who may do what with one of the plugin's collections through the API. */
 export type CollectionAccess = Partial<Pick<NonNullable<CollectionConfig['access']>, 'create' | 'delete' | 'read' | 'update'>>
@@ -13,20 +13,34 @@ import type { BillingPayment, Subscription } from './types.js'
  * Functions the plugin calls when a subscription changes. They run after the change is
  * committed; an error in one is logged and changes nothing.
  */
+/**
+ * What every hook gets besides its own arguments. Hooks run after the change is committed.
+ * `req` is the request that made the change, outside its transaction, so writes and jobs
+ * queued with it are stored even when the hook runs after the commit. It is `undefined` when
+ * the change had no request, as in a renewal run.
+ */
+export interface SubscriptionHookContext {
+  payload: Payload
+  req?: PayloadRequest
+}
+
 export interface SubscriptionHooks {
   /** A payment of a subscription failed. `actionUrl` is where the customer can pay, when there is one. */
-  onPaymentFailed?: (args: { actionUrl: null | string; nextAttemptAt: Date | null; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
+  onPaymentFailed?: (args: SubscriptionHookContext & { actionUrl: null | string; nextAttemptAt: Date | null; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
   /** The subscription moved to another price or quantity. */
-  onPlanChange?: (args: {
+  onPlanChange?: (args: SubscriptionHookContext & {
     at: Date
     from: { price: number | string; quantity: number }
     subscription: Subscription
     to: { price: number | string; quantity: number }
   }) => Promise<void> | void
   /** A period after the first was paid: a renewal, or a retry or a payment of an open renewal invoice. */
-  onRenewal?: (args: { invoice: { id: number | string }; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
-  /** The subscription's status changed. */
-  onStatusChange?: (args: { previousStatus: SubscriptionStatus; subscription: Subscription }) => Promise<void> | void
+  onRenewal?: (args: SubscriptionHookContext & { invoice: { id: number | string }; payment: BillingPayment; subscription: Subscription }) => Promise<void> | void
+  /**
+   * The subscription's status changed: through any write, including the plugin's own, such as
+   * a renewal run that ends a subscription canceled at the period end. Called once per change.
+   */
+  onStatusChange?: (args: SubscriptionHookContext & { previousStatus: SubscriptionStatus; subscription: Subscription }) => Promise<void> | void
 }
 
 /** Options of `subscriptionsPlugin`. */

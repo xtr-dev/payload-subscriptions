@@ -67,8 +67,8 @@ subscriptionsPlugin({
     onRenewal: async ({ subscription, invoice, payment }) => {
       // A period after the first was paid
     },
-    onStatusChange: async ({ subscription, previousStatus }) => {
-      // For example: give or take away access
+    onStatusChange: async ({ subscription, previousStatus, payload, req }) => {
+      // For example: give or take away access, or queue an email with payload.jobs.queue
     },
     onPlanChange: async ({ subscription, from, to, at }) => {
       // from and to are { price, quantity }
@@ -79,3 +79,12 @@ subscriptionsPlugin({
 
 The hooks run after the change is committed. An error in a hook is logged and changes
 nothing.
+
+Every hook also gets `payload` and `req`. `req` is the request that made the change, outside
+its transaction, so writes and jobs you start with it are stored. It is `undefined` when the
+change came from a renewal run, which has no request. Use `payload` alone there.
+
+`onStatusChange` is called once for every status change, also for the changes the plugin
+makes itself: the first payment, a failed renewal, the end of the retries, and a renewal run
+that ends a subscription canceled at the period end. A webhook that arrives twice, or two
+renewal runs at the same moment, still call it once.
